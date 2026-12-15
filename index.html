@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-fRSczXyDV7xvQaiR/g4r+A6N7A6J0J6wdJQjZTiS8OA=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-+HgpAOyr579nSfuzJJwMiJtRhmvFa0WOg0l92TEbL7A='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-H4SE+EVbxzv/avw/iWSeOtSaeB9OFAIbhIt+VIXH2Lw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-+HgpAOyr579nSfuzJJwMiJtRhmvFa0WOg0l92TEbL7A='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -941,13 +941,20 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
 </script>
 <script>
 /* Online viewer: sign in to Supabase, fetch the encrypted journal, decrypt it here, start app.js.
-   Used only by dist/site/index.html (written by sync.py). The passphrase and the decrypted
-   journal stay in this tab's memory; only the email is remembered (localStorage). */
+   Used only by dist/site/index.html (written by sync.py). The passphrase, the unsealed keys and
+   the decrypted journal stay in this tab's memory; only the email is remembered (localStorage).
+   Format v2 (see sync.py): the passphrase unseals the private key and the integrity key from
+   meta.json; every object must pass its HMAC before it is decrypted. */
 (function () {
   "use strict";
 
   const C = window.JOURNAL_CLOUD;
   const te = new TextEncoder();
+  const td = new TextDecoder();
+  const MIN_ITERATIONS = 600000;
+  const WRAP_AAD = te.encode("journal-v2 keys");
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const subtle = crypto.subtle;
   const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif",
                  webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", heic: "image/heic" };
 
@@ -987,31 +994,57 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     return r.arrayBuffer();
   }
 
-  async function deriveKey(passphrase, meta) {
-    const salt = Uint8Array.from(atob(meta.salt), c => c.charCodeAt(0));
-    const base = await crypto.subtle.importKey("raw", te.encode(passphrase), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt, iterations: meta.iterations }, base, 512);
-    return crypto.subtle.importKey("raw", bits.slice(0, 32), "AES-GCM", false, ["decrypt"]);
+  // The passphrase opens meta.json's sealed keys: the ECDH private key and the HMAC key.
+  async function unlockKeys(passphrase, meta) {
+    if (meta.v !== 2) throw new Error("This online copy uses an older format. Run sync.py setup again.");
+    if (!(meta.iterations >= MIN_ITERATIONS)) throw new Error("Unexpected key settings in meta.json; not unlocking.");
+    const base = await subtle.importKey("raw", te.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+    const kek = await subtle.deriveKey(
+      { name: "PBKDF2", hash: "SHA-256", salt: b64(meta.salt), iterations: meta.iterations },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const w = b64(meta.wrapped_key);
+    let inner;
+    try {
+      inner = await subtle.decrypt({ name: "AES-GCM", iv: w.subarray(0, 12), additionalData: WRAP_AAD }, kek, w.subarray(12));
+    } catch (e) {
+      throw new Error("Wrong passphrase.");
+    }
+    const k = JSON.parse(td.decode(inner));
+    return {
+      priv: await subtle.importKey("pkcs8", b64(k.ecdh_pkcs8), { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]),
+      mac: await subtle.importKey("raw", b64(k.mac_key), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]),
+    };
   }
 
-  const unseal = (key, name, buf) => crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: buf.slice(0, 12), additionalData: te.encode(name) }, key, buf.slice(12));
+  // Object = eph_pub(65) + nonce(12) + AES-GCM ciphertext and tag + HMAC(32) over path NUL body.
+  async function unseal(keys, name, buf) {
+    const b = new Uint8Array(buf);
+    if (b.length < 65 + 12 + 16 + 32) throw new Error(name + " is damaged; not showing it.");
+    const body = b.subarray(0, b.length - 32);
+    const path = te.encode(name);
+    const signed = new Uint8Array(path.length + 1 + body.length);
+    signed.set(path, 0);
+    signed.set(body, path.length + 1);
+    if (!await subtle.verify("HMAC", keys.mac, b.subarray(b.length - 32), signed))
+      throw new Error(name + " was not uploaded by your sync.py (integrity check failed); not showing it.");
+    const eph = body.subarray(0, 65);
+    const ephKey = await subtle.importKey("raw", eph, { name: "ECDH", namedCurve: "P-256" }, false, []);
+    const shared = await subtle.deriveBits({ name: "ECDH", public: ephKey }, keys.priv, 256);
+    const hk = await subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+    const aes = await subtle.deriveKey(
+      { name: "HKDF", hash: "SHA-256", salt: eph, info: te.encode("journal-v2 " + name) },
+      hk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    return subtle.decrypt({ name: "AES-GCM", iv: body.subarray(65, 77), additionalData: path }, aes, body.subarray(77));
+  }
 
   async function open(email, password, passphrase) {
     say("Signing in…");
     const token = await signIn(email, password);
     localStorage.setItem("journal-email", email);
-    const meta = JSON.parse(new TextDecoder().decode(await fetchObj(token, "meta.json")));
+    const meta = JSON.parse(td.decode(await fetchObj(token, "meta.json")));
     say("Unlocking…");
-    const key = await deriveKey(passphrase, meta);
-    let data;
-    try {
-      data = JSON.parse(new TextDecoder().decode(await unseal(key, "journal.bin", await fetchObj(token, "journal.bin"))));
-    } catch (e) {
-      if (e.name === "OperationError") throw new Error("Wrong passphrase.");
-      throw e;
-    }
+    const keys = await unlockKeys(passphrase, meta);
+    const data = JSON.parse(td.decode(await unseal(keys, "journal.bin", await fetchObj(token, "journal.bin"))));
 
     const ids = Object.entries(data.photoIds || {});
     const urls = new Map();
@@ -1020,7 +1053,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const next = async () => {
       while (ids.length) {
         const [file, name] = ids.shift();
-        const plain = await unseal(key, name, await fetchObj(token, name));
+        const plain = await unseal(keys, name, await fetchObj(token, name));
         const ext = file.split(".").pop().toLowerCase();
         urls.set(file, URL.createObjectURL(new Blob([plain], { type: MIME[ext] || "" })));
         say("Photos " + (++done) + " / " + total);
