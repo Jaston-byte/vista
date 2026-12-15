@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-H4SE+EVbxzv/avw/iWSeOtSaeB9OFAIbhIt+VIXH2Lw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-+HgpAOyr579nSfuzJJwMiJtRhmvFa0WOg0l92TEbL7A='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-H4SE+EVbxzv/avw/iWSeOtSaeB9OFAIbhIt+VIXH2Lw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-zz10YSYrRqvPf5MwE1jqJyzNECfL3OtA9vbSVoJVjUk='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -914,6 +914,18 @@ section.block > h2 { font-size: 21px; margin-bottom: 14px; }
 .unlock button:disabled { opacity: .6; cursor: default; }
 .unlock-msg { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--muted); }
 
+/* mixed media: recordings, projects, media chips */
+.chip.proj { background: var(--sage-soft); color: var(--sage); }
+.chip.media { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
+a.chip.proj:hover { background: var(--sage); color: #fff; }
+.recordings { display: grid; gap: 10px; margin: 0 0 24px; }
+.rec { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--card); border-radius: 12px;
+  padding: 10px 16px; box-shadow: var(--shadow); font-size: 14px; color: var(--muted); }
+.rec audio { flex: 1; min-width: 220px; height: 36px; }
+.rec.off { font-style: italic; }
+.proj-av { background: var(--sage); color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 14px; font-weight: 600; }
+
 </style>
 </head>
 <body>
@@ -923,8 +935,9 @@ section.block > h2 { font-size: 21px; margin-bottom: 14px; }
     <a data-tab="memories" href="#/memories">Memories</a>
     <a data-tab="map" href="#/map">Map</a>
     <a data-tab="people" href="#/people">People</a>
+    <a data-tab="projects" href="#/projects">Projects</a>
   </nav>
-  <input id="search" type="search" placeholder="Search memories, people, places" autocomplete="off">
+  <input id="search" type="search" placeholder="Search memories, people, projects, places" autocomplete="off">
 </header>
 <main id="view"></main>
 <div id="lightbox" hidden></div>
@@ -1092,14 +1105,27 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   const D = window.JOURNAL || { entries: [], people: [] };
   const E = D.entries;
   const P = D.people;
+  const J = D.projects || [];
+  // Older data (or the online copy) may lack the newer fields: fill them in.
+  E.forEach(e => {
+    ["photos", "audio", "projects", "related", "linked", "people", "tags"].forEach(k => { e[k] = e[k] || []; });
+    e.mentions = e.mentions || { people: [], projects: [] };
+  });
   const personByName = new Map(P.map(p => [p.name, p]));
   const personById = new Map(P.map(p => [p.id, p]));
+  const projectByName = new Map(J.map(p => [p.name, p]));
+  const projectById = new Map(J.map(p => [p.id, p]));
   const entryById = new Map(E.map(e => [e.id, e]));
-  const together = new Map(); // person name -> entries, newest first
-  E.forEach(e => e.people.forEach(n => {
-    if (!together.has(n)) together.set(n, []);
-    together.get(n).push(e);
-  }));
+  const group = (pick) => {
+    const m = new Map(); // name -> entries, newest first
+    E.forEach(e => pick(e).forEach(n => { if (!m.has(n)) m.set(n, []); m.get(n).push(e); }));
+    return m;
+  };
+  const together = group(e => e.people);             // entries a person was in
+  const mentionedP = group(e => e.mentions.people);   // entries that only name them
+  const inProject = group(e => e.projects);
+  const mentionedJ = group(e => e.mentions.projects);
+  const ONLINE = !!window.JOURNAL_CLOUD;
 
   const $view = document.getElementById("view");
   const $search = document.getElementById("search");
@@ -1113,6 +1139,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   const enc = encodeURIComponent;
   const photoUrl = f => window.JOURNAL_PHOTO_URL ? window.JOURNAL_PHOTO_URL(f)
     : "photos/" + String(f).split("/").map(enc).join("/");
+  const audioUrl = f => window.JOURNAL_AUDIO_URL ? window.JOURNAL_AUDIO_URL(f)
+    : (ONLINE ? "" : "audio/" + String(f).split("/").map(enc).join("/"));
   const plural = (n, w) => n + " " + (n === 1 ? w : (w === "memory" ? "memories" : w + "s"));
 
   function parseDate(s) {
@@ -1163,7 +1191,12 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const p = personByName.get(name);
     return p ? "#/person/" + enc(p.id) : "#/people";
   };
-  const hasBody = e => e.summary || e.photos.length || e.location || e.people.length;
+  const hasBody = e => e.summary || e.photos.length || e.audio.length || e.location || e.people.length;
+  const projectLink = name => {
+    const p = projectByName.get(name);
+    return p ? "#/project/" + enc(p.id) : "#/projects";
+  };
+  const KIND_ICON = { voice: "🎙", image: "🖼", note: "✎" };
 
   // ---------- memory card ----------
   function card(e) {
@@ -1171,7 +1204,10 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       ? `<div class="thumb" style="background-image:url('${photoUrl(e.photos[0])}')"></div>` : "";
     const meta = [fmtDate(e.date), e.time, e.location].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("");
     const people = e.people.length ? `<div class="stack">${e.people.map(n => avatar(n)).join("")}</div>` : "<span></span>";
-    const chips = [e.kind && `<span class="chip kind">${esc(e.kind)}</span>`]
+    const chips = [e.kind && `<span class="chip kind">${KIND_ICON[e.kind] ? KIND_ICON[e.kind] + " " : ""}${esc(e.kind)}</span>`]
+      .concat(e.audio.length ? [`<span class="chip media">▶ ${e.audio.length > 1 ? e.audio.length + " recordings" : "recording"}</span>`] : [])
+      .concat(e.photos.length > 1 ? [`<span class="chip media">${e.photos.length} photos</span>`] : [])
+      .concat(e.projects.map(t => `<span class="chip proj">${esc(t)}</span>`))
       .concat(e.tags.map(t => `<span class="chip">${esc(t)}</span>`)).filter(Boolean).join("");
     const sum = e.summary ? `<div class="sum">${esc(e.summary)}</div>`
       : (hasBody(e) ? "" : `<div class="blank">Nothing written yet</div>`);
@@ -1181,8 +1217,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
 
   function matches(e, q) {
-    const hay = [e.title, e.location, e.kind, e.summary, e.html, e.date, e.time]
-      .concat(e.people, e.tags).join(" ").toLowerCase();
+    const hay = [e.title, e.location, e.kind, e.summary, e.html, e.date, e.time, e.source]
+      .concat(e.people, e.tags, e.projects, e.mentions.people, e.mentions.projects).join(" ").toLowerCase();
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
 
@@ -1190,11 +1226,13 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   function viewMemories(params) {
     let list = E;
     let label = "";
-    const f = { tag: params.get("tag"), person: params.get("person"), place: params.get("place"), kind: params.get("kind") };
+    const f = { tag: params.get("tag"), person: params.get("person"), place: params.get("place"), kind: params.get("kind"),
+                project: params.get("project") };
     if (f.tag) { list = list.filter(e => e.tags.includes(f.tag)); label = "tagged " + f.tag; }
     if (f.person) { list = list.filter(e => e.people.includes(f.person)); label = "with " + f.person; }
     if (f.place) { list = list.filter(e => e.location === f.place); label = "at " + f.place; }
     if (f.kind) { list = list.filter(e => e.kind === f.kind); label = "kind " + f.kind; }
+    if (f.project) { list = list.filter(e => e.projects.includes(f.project) || e.mentions.projects.includes(f.project)); label = "in " + f.project; }
     if (query) { list = list.filter(e => matches(e, query)); label = (label ? label + ", " : "") + `matching “${query}”`; }
 
     const places = new Set(E.map(e => e.location).filter(Boolean));
@@ -1260,18 +1298,31 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       const count = (together.get(n) || []).length;
       return `<a href="${personLink(n)}">${avatar(n)}<div>${esc(n)}<small>${esc(p.relation || plural(count, "memory") + " together")}</small></div></a>`;
     }).join("")}</div></div>` : "";
+    const projs = e.projects.length ? `<div><h4>Projects</h4><div class="chips">${e.projects.map(n =>
+      `<a class="chip proj" href="${projectLink(n)}">${esc(n)}</a>`).join("")}</div></div>` : "";
+    const named = e.mentions.people.length || e.mentions.projects.length ? `<div><h4>Mentions</h4><div class="chips">${
+      e.mentions.people.map(n => `<a class="chip" href="${personLink(n)}">${esc(n)}</a>`).join("") +
+      e.mentions.projects.map(n => `<a class="chip proj" href="${projectLink(n)}">${esc(n)}</a>`).join("")}</div></div>` : "";
+    const source = e.source ? `<div><h4>From</h4><div class="path">${esc(e.source)}</div></div>` : "";
     const tags = e.tags.length || e.kind ? `<div><h4>Tags</h4><div class="chips">${
       (e.kind ? `<a class="chip kind" href="#/memories?kind=${enc(e.kind)}">${esc(e.kind)}</a>` : "") +
       e.tags.map(t => `<a class="chip" href="#/memories?tag=${enc(t)}">${esc(t)}</a>`).join("")}</div></div>` : "";
     const body = e.html || `<p class="muted">Nothing written yet. Add to <code>${esc(e.path)}</code>.</p>`;
 
-    const related = E.filter(o => o !== e && o.people.some(n => e.people.includes(n))).slice(0, 4);
+    const linked = e.linked.map(id => entryById.get(id)).filter(Boolean);
+    const related = E.filter(o => o !== e && !e.linked.includes(o.id) && o.people.some(n => e.people.includes(n))).slice(0, 4);
+    const recordings = e.audio.length ? `<div class="recordings">${e.audio.map(f => {
+      const url = audioUrl(f);
+      return url ? `<div class="rec"><span>🎙 ${esc(f)}</span><audio controls preload="none" src="${url}"></audio></div>`
+        : `<div class="rec off">🎙 ${esc(f)} · the recording stays on your computer; its transcript is below</div>`;
+    }).join("")}</div>` : "";
     $view.innerHTML = `<a class="back" href="#/memories">← All memories</a>
-      <div class="mem-head">${e.kind ? `<span class="chip kind">${esc(e.kind)}</span>` : ""}
+      <div class="mem-head">${e.kind ? `<span class="chip kind">${KIND_ICON[e.kind] ? KIND_ICON[e.kind] + " " : ""}${esc(e.kind)}</span>` : ""}
         <h1>${esc(e.title)}</h1><div class="meta">${meta}</div></div>
-      ${gallery(photos)}
+      ${gallery(photos)}${recordings}
       <div class="split"><article class="prose">${body}</article>
-        <aside class="side">${people}${tags}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
+        <aside class="side">${people}${projs}${named}${tags}${source}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
+      ${linked.length ? `<section class="related"><h2>Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
       ${related.length ? `<section class="related"><h2>More with the same people</h2><div class="cards">${related.map(card).join("")}</div></section>` : ""}`;
     bindGallery(photos);
   }
@@ -1487,8 +1538,75 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         `<a href="${personLink(n)}">${avatar(n)}${esc(n)} <small>${c}</small></a>`).join("")}</div></section>` : ""}
       ${places.size ? `<section class="block"><h2>Places together</h2><div class="chips">${[...places.entries()].map(([n, c]) =>
         `<a class="chip" href="#/map/${enc(n)}">${esc(n)} · ${c}</a>`).join("")}</div></section>` : ""}
+      ${projectsOf(list).length ? `<section class="block"><h2>Projects together</h2><div class="chips">${projectsOf(list).map(([n, c]) =>
+        `<a class="chip proj" href="${projectLink(n)}">${esc(n)} · ${c}</a>`).join("")}</div></section>` : ""}
       <section class="block"><h2>Shared memories</h2>${list.length ? `<div class="cards">${list.map(card).join("")}</div>`
-        : `<div class="empty">No memories with ${esc(p.name)} yet.</div>`}</section>`;
+        : `<div class="empty">No memories with ${esc(p.name)} yet.</div>`}</section>
+      ${(mentionedP.get(p.name) || []).length ? `<section class="block"><h2>Mentioned in</h2>
+        <div class="cards">${mentionedP.get(p.name).map(card).join("")}</div></section>` : ""}`;
+    bindGallery(photos);
+  }
+
+  function projectsOf(list) {
+    const c = new Map();
+    list.forEach(e => e.projects.concat(e.mentions.projects).forEach(n => c.set(n, (c.get(n) || 0) + 1)));
+    return [...c.entries()].sort((a, b) => b[1] - a[1]);
+  }
+
+  // ---------- projects ----------
+  const projectItems = name => {
+    const seen = new Set();
+    return (inProject.get(name) || []).concat(mentionedJ.get(name) || [])
+      .filter(e => !seen.has(e.id) && seen.add(e.id))
+      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  };
+
+  function viewProjects() {
+    const list = [...J].sort((a, b) =>
+      (projectItems(b.name)[0] || { date: "" }).date.localeCompare((projectItems(a.name)[0] || { date: "" }).date) || a.name.localeCompare(b.name));
+    let html = `<div class="hero"><div><div class="eyebrow">Threads</div><h1>Projects</h1></div>
+      <div class="stats"><div class="stat"><b>${J.length}</b><span>${J.length === 1 ? "project" : "projects"}</span></div></div></div>`;
+    if (!J.length) {
+      html += `<div class="empty"><h3>No projects yet</h3>List one in an entry's <code>projects</code>, or create
+        <code>projects/&lt;name&gt;.md</code>. Anything that names it is linked here.</div>`;
+    } else {
+      html += `<div class="people-grid">${list.map(p => {
+        const items = projectItems(p.name);
+        const who = new Set(items.flatMap(e => e.people));
+        return `<a class="pcard" href="#/project/${enc(p.id)}"><span class="av md proj-av">${esc(initials(p.name))}</span><div>
+          <div class="n">${esc(p.name)}</div>${p.status ? `<div class="r">${esc(p.status)}</div>` : ""}
+          <div class="c">${items.length ? plural(items.length, "item") + " · " + plural(who.size, "person").replace("persons", "people") + " · last " + esc(ago(items[0].date)) : "nothing yet"}</div></div></a>`;
+      }).join("")}</div>`;
+    }
+    $view.innerHTML = html;
+  }
+
+  function viewProject(id) {
+    const p = projectById.get(id);
+    if (!p) return notFound("project");
+    const items = projectItems(p.name);
+    const who = new Map();
+    items.forEach(e => e.people.concat(e.mentions.people).forEach(n => who.set(n, (who.get(n) || 0) + 1)));
+    const photos = [];
+    items.forEach(e => e.photos.forEach(src => photos.push({ src, cap: e.title + " · " + fmtDate(e.date) })));
+    const kinds = new Map();
+    items.forEach(e => kinds.set(e.kind || "entry", (kinds.get(e.kind || "entry") || 0) + 1));
+    $view.innerHTML = `<a class="back" href="#/projects">← All projects</a>
+      <div class="person-head"><span class="av lg proj-av">${esc(initials(p.name))}</span><div><div class="eyebrow">Project</div><h1>${esc(p.name)}</h1>
+        <div class="r">${[p.status, p.since && "since " + p.since].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div>
+        <div class="chips">${p.aliases.map(t => `<span class="chip">also “${esc(t)}”</span>`).join("")}${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div></div>
+      ${items.length ? `<div class="pstats">
+        <div class="pstat"><b>${items.length}</b><span>${items.length === 1 ? "item" : "items"}</span></div>
+        <div class="pstat"><b>${esc(fmtDate(items[items.length - 1].date))}</b><span>first</span></div>
+        <div class="pstat"><b>${esc(fmtDate(items[0].date))}</b><span>latest, ${esc(ago(items[0].date))}</span></div>
+        <div class="pstat"><b>${[...kinds.entries()].map(([k, c]) => c + " " + esc(k)).join(", ")}</b><span>by kind</span></div></div>` : ""}
+      ${p.html ? `<section class="block"><h2>Notes</h2><div class="prose">${p.html}</div></section>`
+        : (p.path ? "" : `<section class="block"><div class="empty">No page yet. Create <code>projects/${esc(p.id)}.md</code> with a <code>name</code>, <code>aliases</code> and notes.</div></section>`)}
+      ${who.size ? `<section class="block"><h2>People</h2><div class="often">${[...who.entries()].sort((a, b) => b[1] - a[1]).map(([n, c]) =>
+        `<a href="${personLink(n)}">${avatar(n)}${esc(n)} <small>${c}</small></a>`).join("")}</div></section>` : ""}
+      ${photos.length ? `<section class="block"><h2>Photos</h2>${gallery(photos, true)}</section>` : ""}
+      <section class="block"><h2>Everything in it</h2>${items.length ? `<div class="cards">${items.map(card).join("")}</div>`
+        : `<div class="empty">Nothing names ${esc(p.name)} yet.</div>`}</section>`;
     bindGallery(photos);
   }
 
@@ -1531,12 +1649,14 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const [path, qs] = h.split("?");
     const parts = path.split("/").map(s => { try { return decodeURIComponent(s); } catch (_) { return s; } });
     const params = new URLSearchParams(qs || "");
-    const tab = { memory: "memories", person: "people" }[parts[0]] || parts[0] || "memories";
+    const tab = { memory: "memories", person: "people", project: "projects" }[parts[0]] || parts[0] || "memories";
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     if (parts[0] === "memory") viewMemory(parts[1]);
     else if (parts[0] === "map") viewMap(parts[1]);
     else if (parts[0] === "people") viewPeople();
     else if (parts[0] === "person") viewPerson(parts[1]);
+    else if (parts[0] === "projects") viewProjects();
+    else if (parts[0] === "project") viewProject(parts[1]);
     else viewMemories(params);
     $view.querySelectorAll("[data-clear]").forEach(a => a.addEventListener("click", () => { query = ""; $search.value = ""; }));
     if (!/^(memories)?$/.test(parts[0])) window.scrollTo(0, 0);
