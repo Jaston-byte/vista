@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-7XT79Z6puZZ1ZBeBtj1yJU6S5iqktZhuMkh6javuJrE='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-a1p+jCgkcvKa4cOeTheBHIdUX7FjKR/HogaNMyeu0Lc='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1528,6 +1528,14 @@ a.srow:hover { color: var(--blue); }
 .mm-sec .kv { display: grid; gap: 2px; font-size: 12px; color: var(--faint); } .mm-sec .kv + .kv { margin-top: 10px; }
 @media (max-width: 720px) { .memmore { padding: 0 18px; } }
 
+/* People graph: its legend sits behind an "i" button. */
+.graph { position: relative; padding-bottom: 12px; }
+.graph .cap[hidden] { display: none; }
+.graph .ginfo { position: absolute; right: 4px; bottom: 14px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line2);
+  background: var(--card); color: var(--muted); font: italic 600 15px/1 Georgia, serif; cursor: pointer; z-index: 1; }
+.graph .ginfo[aria-expanded=true] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.graph .ginfo[aria-expanded=true] ~ .cap { padding-right: 40px; }
+
 </style>
 </head>
 <body>
@@ -2700,14 +2708,17 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         <title>${esc(n.name)} · ${esc(plural(n.n, "memory"))} together</title></g>`;
     }).join("");
     return `<div class="graph"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Connections"><defs>${defs.join("")}</defs>
-      ${rings}${edges}${ns}</svg><div class="cap"><span><i class="lg-ring"></i>Closer = more memories together</span>
+      ${rings}${edges}${ns}</svg><button type="button" class="ginfo" aria-expanded="false" aria-controls="gcap" aria-label="What the graph shows">i</button>
+      <div class="cap" id="gcap" hidden><span><i class="lg-ring"></i>Closer = more memories together</span>
       <span><i class="lg-line"></i>Line weight = memories shared</span><span><i class="lg-dash"></i>Seen together</span>
-      <span>Tap a person to see them here, “Profile” to open</span></div></div>`;
+      <span>Tap a person to open their profile</span></div></div>`;
   }
 
   function bindGraph(onPick) {
     const svg = $view.querySelector(".graph svg");
     if (!svg) return;
+    const info = $view.querySelector(".graph .ginfo"), cap = $view.querySelector("#gcap");
+    if (info && cap) info.addEventListener("click", () => { cap.hidden = !cap.hidden; info.setAttribute("aria-expanded", String(!cap.hidden)); });
     const nodes = svg.querySelectorAll(".node"), edges = svg.querySelectorAll(".edge");
     nodes.forEach(g => {
       const i = g.dataset.i;
@@ -2723,7 +2734,9 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       });
       g.addEventListener("mouseleave", () => svg.classList.remove("focus"));
       if (g.dataset.id) {
-        const choose = () => { if (onPick) onPick(g.dataset.id); };
+        // Pointing at someone shows them in the side card; a tap or click opens their profile.
+        g.addEventListener("mouseenter", () => { if (onPick && matchMedia("(hover: hover)").matches) onPick(g.dataset.id); });
+        const choose = () => { location.hash = "#/person/" + enc(g.dataset.id); };
         g.addEventListener("click", choose);
         g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); choose(); } });
       }
