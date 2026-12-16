@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-kt+ShMQK2hschH/6yn9Ipezj+gAKYxqwxIgOnKQSTk8=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-dKbJKYpff3J4OUotV3i35UaEiWSvmumbZsZFS/mVPvk='; style-src 'unsafe-inline'; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-sbY+34lcLhBlj7y4guAGe7JfrRaRzeH2x9GmVy9PnjU=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-RDQ205Mcjj0LaHYxCh1ugX7qa6lF+YenraN3lUnIhGs='; style-src 'unsafe-inline'; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -706,6 +706,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em
   border-bottom: 1px solid var(--line);
 }
 .brand { font-family: var(--serif); font-style: italic; font-size: 22px; font-weight: 600; color: var(--accent); }
+.top .menu { display: contents; }
+.top .here, .menu-btn { display: none; }
 .tabs { display: flex; gap: 4px; }
 .tabs a { padding: 6px 14px; border-radius: 999px; color: var(--muted); font-weight: 500; font-size: 14px; }
 .tabs a:hover { background: var(--card); color: var(--ink); }
@@ -786,9 +788,16 @@ a.chip:hover { filter: brightness(.96); }
 .card .blank { color: var(--faint); font-style: italic; font-size: 14px; }
 
 /* ---------- memory page ---------- */
-.mem-head { margin-bottom: 22px; }
-.mem-head h1 { font-size: 40px; margin: 6px 0 10px; }
-.mem-head .meta { font-size: 14.5px; gap: 6px 18px; }
+.mem-head {
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 28px;
+  margin-bottom: 18px; border-top: 4px solid var(--accent);
+}
+.mem-head h1 { font-size: 36px; line-height: 1.2; margin: 10px 0 16px; }
+.facts { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.fact { display: grid; grid-template-columns: 64px 1fr; gap: 12px; font-size: 14.5px; line-height: 1.5; }
+.fact .k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding-top: 2px; }
+.fact .v a { color: var(--accent); }
+.fact small { color: var(--muted); font-size: 13px; margin-left: 4px; white-space: nowrap; }
 .meta a { color: var(--accent); }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 0 0 28px; }
 .gallery.big { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -796,18 +805,29 @@ a.chip:hover { filter: brightness(.96); }
 .gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 .gallery button:hover img { transform: scale(1.04); }
 .split { display: grid; grid-template-columns: 1fr 280px; gap: 36px; align-items: start; }
-.prose { background: var(--card); border-radius: var(--radius); padding: 26px 30px; box-shadow: var(--shadow); font-size: 16px; line-height: 1.7; }
-.prose h3 { font-size: 15px; font-family: var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 22px 0 6px; }
-.prose h3:first-child { margin-top: 0; }
-.prose p { margin: 0 0 12px; }
-.prose ul { margin: 0 0 12px; padding-left: 20px; }
-.prose li { margin-bottom: 6px; }
+.prose { font-size: 16px; line-height: 1.75; }
+.prose.parts { display: grid; gap: 16px; }
+.part { background: var(--card); border-radius: var(--radius); padding: 22px 28px 20px; box-shadow: var(--shadow); }
+.prose h3 {
+  font-size: 12.5px; font-family: var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+  margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+.prose p { margin: 0 0 16px; }
+.prose ul { margin: 0 0 16px; padding-left: 20px; }
+.prose > .part > :last-child { margin-bottom: 0; }
+.prose li { margin-bottom: 10px; padding-left: 2px; }
 .prose li::marker { color: var(--accent); }
-.side { display: grid; gap: 22px; }
-.side h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.side { display: grid; gap: 14px; }
+.side .box { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+.side .box.add { background: none; box-shadow: none; padding: 0; }
+.side h4 { margin: 0 0 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.side .kv { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.side .kv + .kv { margin-top: 10px; }
+.side .chips { gap: 8px; }
+.chip.more { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
 .who { display: grid; gap: 8px; }
 .who a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; }
-.who a:hover { background: var(--card); }
+.who a:hover { background: var(--paper); }
 .who small { display: block; color: var(--muted); font-size: 12px; line-height: 1.2; }
 .path { font-size: 12px; color: var(--faint); word-break: break-all; }
 .related { margin-top: 40px; }
@@ -888,8 +908,6 @@ section.block > h2 { font-size: 21px; margin-bottom: 14px; }
   .places { border-right: 0; border-bottom: 1px solid var(--line); }
   .card .thumb { width: 100px; }
   .hero { flex-direction: column; align-items: flex-start; }
-  #search { width: 100%; }
-  .top { flex-wrap: wrap; }
 }
 
 /* ---------- online viewer: unlock screen (app/unlock.js) ---------- */
@@ -943,7 +961,7 @@ a.chip.proj:hover { background: var(--sage); color: #fff; }
 .pop .hit { padding: 4px 0; }
 .unmapped h3 { font-size: 15px; margin: 18px 0 6px; }
 /* ---------- map backgrounds and the memory page's small map ---------- */
-.minimap { height: 220px; border-radius: 12px; overflow: hidden; background: #ebe6dd; box-shadow: var(--shadow); }
+.minimap { height: 220px; border-radius: 10px; overflow: hidden; background: #ebe6dd; box-shadow: var(--shadow); }
 .minimap .leaflet-control-attribution { font-size: 9px; line-height: 1.3; max-width: 100%; white-space: normal; }
 .maplink { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--accent); font-weight: 500; }
 .leaflet-control-layers { border-radius: 10px !important; font-family: var(--sans); font-size: 13px; }
@@ -965,12 +983,82 @@ a.chip.proj:hover { background: var(--sage); color: #fff; }
 .top .signout { margin-left: 10px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card);
   color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .top .signout:hover { color: var(--ink); border-color: var(--line-strong); }
+/* Leaflet's layers icon is an image the self-contained page doesn't carry: a text button instead */
+.leaflet-control-layers-toggle {
+  background-image: none !important; width: auto !important; height: auto !important; padding: 5px 10px;
+  color: var(--ink); font: 600 12.5px var(--sans); text-decoration: none;
+}
+.leaflet-control-layers-toggle::after { content: "Layers"; }
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle { display: none; }
+
+/* ---------- small screens: the menu behind ☰, one column, roomier text ---------- */
+@media (max-width: 820px) {
+  .top { gap: 12px; padding: 10px 16px; min-height: 56px; }
+  .top .here { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .menu-btn {
+    display: inline-flex; align-items: center; justify-content: center; margin-left: auto;
+    width: 42px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer;
+  }
+  .menu-btn span, .menu-btn span::before, .menu-btn span::after {
+    display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); position: relative; transition: transform .15s, background .15s;
+  }
+  .menu-btn span::before, .menu-btn span::after { content: ""; position: absolute; left: 0; }
+  .menu-btn span::before { top: -6px; } .menu-btn span::after { top: 6px; }
+  .top.open .menu-btn span { background: transparent; }
+  .top.open .menu-btn span::before { transform: translateY(6px) rotate(45deg); }
+  .top.open .menu-btn span::after { transform: translateY(-6px) rotate(-45deg); }
+  .top .menu {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 10px 16px 18px;
+    background: var(--paper); border-bottom: 1px solid var(--line-strong); box-shadow: 0 14px 30px rgba(60, 40, 20, .12);
+  }
+  .top.open .menu { display: grid; gap: 12px; }
+  .top .tabs { display: grid; gap: 2px; }
+  .top .tabs a { padding: 11px 14px; border-radius: 10px; font-size: 16px; color: var(--ink); }
+  .top .tabs a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  #search { margin-left: 0; width: 100%; padding: 11px 14px; font-size: 16px; }
+  .top .signout { margin-left: 0; justify-self: start; padding: 9px 14px; font-size: 14px; }
+  .leaflet-control-layers-toggle { padding: 8px 12px; }
+}
+@media (max-width: 600px) {
+  main { padding: 18px 14px 64px; }
+  .hero { margin-bottom: 20px; }
+  .hero h1 { font-size: 28px; }
+  .month { margin-bottom: 24px; }
+  .card { flex-direction: column; }
+  .card .thumb { width: 100%; height: 150px; }
+  .card .body { padding: 14px 16px 16px; gap: 8px; }
+  .card .t { font-size: 18px; line-height: 1.3; }
+  .card .foot { flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
+  .card .foot .chips { flex: 1 1 auto; }
+  .card .foot > span:empty { display: none; }
+  .meta { line-height: 1.5; }
+  .mem-head { padding: 18px 18px 16px; }
+  .mem-head h1 { font-size: 28px; margin: 10px 0 14px; }
+  .fact { grid-template-columns: 54px 1fr; gap: 10px; }
+  .gallery { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 18px; }
+  .gallery.big { grid-template-columns: repeat(2, 1fr); }
+  .gallery button:only-child { grid-column: 1 / -1; }
+  .split { gap: 14px; }
+  .part { padding: 18px 18px 16px; }
+  .prose { font-size: 16.5px; line-height: 1.8; }
+  .related { margin-top: 30px; }
+  .mapwrap { display: flex; flex-direction: column; height: auto; }
+  .mapwrap > :last-child { order: -1; height: 55vh; flex: none; }
+  .places { overflow: visible; border-bottom: 0; padding: 18px 14px 40px; }
+  .graph .cap { flex-direction: column; gap: 6px; }
+  .person-head { gap: 16px; }
+  .person-head h1 { font-size: 28px; }
+  .pstat { min-width: 0; flex: 1 1 40%; }
+}
 
 </style>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#/memories">MEM</a>
+  <span class="here" aria-hidden="true"></span>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span></span></button>
+  <div class="menu" id="menu">
   <nav class="tabs">
     <a data-tab="memories" href="#/memories">Memories</a>
     <a data-tab="map" href="#/map">Map</a>
@@ -978,6 +1066,7 @@ a.chip.proj:hover { background: var(--sage); color: #fff; }
     <a data-tab="projects" href="#/projects">Projects</a>
   </nav>
   <input id="search" type="search" placeholder="Search memories, people, projects, places" autocomplete="off">
+  </div>
 </header>
 <main id="view"></main>
 <div id="lightbox" hidden></div>
@@ -1229,7 +1318,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     window.JOURNAL_PHOTO_URL = f => urls.get(f) || "";
     box.remove();
     window.startJournal();
-    const top = document.querySelector(".top");
+    const top = document.querySelector(".top .menu") || document.querySelector(".top");
     if (top) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "signout"; b.textContent = "Sign out on this device";
@@ -1389,11 +1478,12 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       ? `<div class="thumb" style="background-image:url('${photoUrl(e.photos[0])}')"></div>` : "";
     const meta = [fmtDate(e.date), e.time, e.location].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("");
     const people = e.people.length ? `<div class="stack">${e.people.map(n => avatar(n)).join("")}</div>` : "<span></span>";
-    const chips = [e.kind && `<span class="chip kind">${KIND_ICON[e.kind] ? KIND_ICON[e.kind] + " " : ""}${esc(e.kind)}</span>`]
+    const all = [e.kind && `<span class="chip kind">${KIND_ICON[e.kind] ? KIND_ICON[e.kind] + " " : ""}${esc(e.kind)}</span>`]
       .concat(e.audio.length ? [`<span class="chip media">▶ ${e.audio.length > 1 ? e.audio.length + " recordings" : "recording"}</span>`] : [])
       .concat(e.photos.length > 1 ? [`<span class="chip media">${e.photos.length} photos</span>`] : [])
       .concat(e.projects.map(t => `<span class="chip proj">${esc(t)}</span>`))
-      .concat(e.tags.map(t => `<span class="chip">${esc(t)}</span>`)).filter(Boolean).join("");
+      .concat(e.tags.map(t => `<span class="chip">${esc(t)}</span>`)).filter(Boolean);
+    const chips = all.length > 6 ? all.slice(0, 5).join("") + `<span class="chip more">+${all.length - 5}</span>` : all.join("");
     const sum = e.summary ? `<div class="sum">${esc(e.summary)}</div>`
       : (hasBody(e) ? "" : `<div class="blank">Nothing written yet</div>`);
     return `<a class="card" href="#/memory/${enc(e.id)}">${thumb}
@@ -1480,31 +1570,36 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   function viewMemory(id) {
     const e = entryById.get(id);
     if (!e) return notFound("memory");
-    const meta = [
-      `<span>${esc(fmtDate(e.date, true))}</span>`,
-      e.time && `<span>${esc(e.time)}</span>`,
-      e.location && `<span><a href="#/map/${enc(e.location)}">${esc(e.location)}</a></span>`,
-      `<span>${esc(ago(e.date))}</span>`,
+    const facts = [
+      `<div class="fact"><span class="k">When</span><span class="v">${esc(fmtDate(e.date, true))}${
+        e.time ? ` · ${esc(e.time)}` : ""} <small>${esc(ago(e.date))}</small></span></div>`,
+      e.location && `<div class="fact"><span class="k">Where</span><span class="v"><a href="#/map/${enc(e.location)}">${esc(e.location)}</a></span></div>`,
+      e.people.length && `<div class="fact"><span class="k">With</span><span class="v">${e.people.map(n =>
+        `<a href="${personLink(n)}">${esc(n)}</a>`).join(", ")}</span></div>`,
     ].filter(Boolean).join("");
     const photos = e.photos.map(src => ({ src, cap: e.title }));
-    const people = e.people.length ? `<div><h4>With</h4><div class="who">${e.people.map(n => {
+    const people = e.people.length ? `<div class="box"><h4>With</h4><div class="who">${e.people.map(n => {
       const p = personByName.get(n) || {};
       const count = (together.get(n) || []).length;
       return `<a href="${personLink(n)}">${avatar(n)}<div>${esc(n)}<small>${esc(p.relation || plural(count, "memory") + " together")}</small></div></a>`;
     }).join("")}</div></div>` : "";
-    const projs = e.projects.length ? `<div><h4>Projects</h4><div class="chips">${e.projects.map(n =>
+    const projs = e.projects.length ? `<div class="box"><h4>Projects</h4><div class="chips">${e.projects.map(n =>
       `<a class="chip proj" href="${projectLink(n)}">${esc(n)}</a>`).join("")}</div></div>` : "";
-    const named = e.mentions.people.length || e.mentions.projects.length ? `<div><h4>Mentions</h4><div class="chips">${
+    const named = e.mentions.people.length || e.mentions.projects.length ? `<div class="box"><h4>Mentions</h4><div class="chips">${
       e.mentions.people.map(n => `<a class="chip" href="${personLink(n)}">${esc(n)}</a>`).join("") +
       e.mentions.projects.map(n => `<a class="chip proj" href="${projectLink(n)}">${esc(n)}</a>`).join("")}</div></div>` : "";
-    const where = e.coords ? `<div><h4>Where</h4><div id="minimap" class="minimap"></div>
+    const where = e.coords ? `<div class="box"><h4>On the map</h4><div id="minimap" class="minimap"></div>
       <a class="maplink" href="#/map/${enc(e.location || "")}">${e.location ? "See it with the other places" : "Open the map"}</a></div>` : "";
-    const addMore = window.MEM_ADD ? `<div><a class="chip kind" href="#/add?entry=${enc(e.id)}">+ Add photos to this entry</a></div>` : "";
-    const source = e.source ? `<div><h4>From</h4><div class="path">${esc(e.source)}</div></div>` : "";
-    const tags = e.tags.length || e.kind ? `<div><h4>Tags</h4><div class="chips">${
+    const addMore = window.MEM_ADD ? `<div class="box add"><a class="chip kind" href="#/add?entry=${enc(e.id)}">+ Add photos to this entry</a></div>` : "";
+    const source = `<div class="box details"><h4>Details</h4>${e.source ? `<div class="kv"><span>From</span><div class="path">${
+      esc(e.source)}</div></div>` : ""}<div class="kv"><span>File</span><div class="path">${esc(e.path)}</div></div></div>`;
+    const tags = e.tags.length || e.kind ? `<div class="box"><h4>Tags</h4><div class="chips">${
       (e.kind ? `<a class="chip kind" href="#/memories?kind=${enc(e.kind)}">${esc(e.kind)}</a>` : "") +
       e.tags.map(t => `<a class="chip" href="#/memories?tag=${enc(t)}">${esc(t)}</a>`).join("")}</div></div>` : "";
     const body = e.html || `<p class="muted">Nothing written yet. Add to <code>${esc(e.path)}</code>.</p>`;
+    // One card per part of the entry ("What happened", "Anecdotes", ...): split at its headings.
+    const parts = body.split(/(?=<h3>)/).map(x => x.trim()).filter(Boolean)
+      .map(x => `<section class="part">${x}</section>`).join("");
 
     const linked = e.linked.map(id => entryById.get(id)).filter(Boolean);
     const samePlace = e.near.place.map(id => entryById.get(id)).filter(Boolean);
@@ -1517,11 +1612,11 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         : `<div class="rec off">🎙 ${esc(f)} · the recording stays on your computer; its transcript is below</div>`;
     }).join("")}</div>` : "";
     $view.innerHTML = `<a class="back" href="#/memories">← All memories</a>
-      <div class="mem-head">${e.kind ? `<span class="chip kind">${KIND_ICON[e.kind] ? KIND_ICON[e.kind] + " " : ""}${esc(e.kind)}</span>` : ""}
-        <h1>${esc(e.title)}</h1><div class="meta">${meta}</div></div>
+      <header class="mem-head">${e.kind ? `<span class="chip kind">${KIND_ICON[e.kind] ? KIND_ICON[e.kind] + " " : ""}${esc(e.kind)}</span>` : ""}
+        <h1>${esc(e.title)}</h1><div class="facts">${facts}</div></header>
       ${gallery(photos)}${recordings}
-      <div class="split"><article class="prose">${body}</article>
-        <aside class="side">${addMore}${where}${people}${projs}${named}${tags}${source}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
+      <div class="split"><article class="prose parts">${parts}</article>
+        <aside class="side">${addMore}${where}${people}${projs}${named}${tags}${source}</aside></div>
       ${linked.length ? `<section class="related"><h2>Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
       ${samePlace.length ? `<section class="related"><h2>Same place${e.location ? " · " + esc(e.location) : ""}</h2><div class="cards">${samePlace.map(card).join("")}</div></section>` : ""}
       ${sameDay.length ? `<section class="related"><h2>Same day</h2><div class="cards">${sameDay.map(card).join("")}</div></section>` : ""}
@@ -1967,6 +2062,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const params = new URLSearchParams(qs || "");
     const tab = { memory: "memories", person: "people", project: "projects" }[parts[0]] || parts[0] || "memories";
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
+    const $here = document.querySelector(".top .here"), $on = document.querySelector(".tabs a.on");
+    if ($here) $here.textContent = $on ? $on.textContent : "";
     const extra = (window.MEM_VIEWS || {})[parts[0]];  // e.g. the Add tab, served by add.py only
     if (extra) extra($view, params, { esc, enc, fmtDate });
     else if (parts[0] === "memory") viewMemory(parts[1]);
@@ -1986,6 +2083,18 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     else render();
   });
   window.addEventListener("hashchange", render);
+  // Small screens: the tabs, search and sign-out sit in a menu behind the ☰ button.
+  const $top = document.querySelector(".top"), $menuBtn = document.querySelector(".menu-btn");
+  const menu = open => {
+    if (!$top || !$menuBtn) return;
+    $top.classList.toggle("open", open);
+    $menuBtn.setAttribute("aria-expanded", String(open));
+  };
+  if ($menuBtn) $menuBtn.addEventListener("click", () => menu(!$top.classList.contains("open")));
+  window.addEventListener("hashchange", () => { if (document.activeElement !== $search) menu(false); });
+  document.addEventListener("click", ev => { if ($top && !$top.contains(ev.target)) menu(false); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") menu(false); });
+  $search.addEventListener("keydown", ev => { if (ev.key === "Enter") { $search.blur(); menu(false); } });
   render();
   }
 })();
