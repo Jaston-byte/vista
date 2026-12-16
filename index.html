@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-4x6sg51Hzlfmj/gZSTrJYdcvzTqMoMZ45FzN+p3YAmA=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-61ONagRf+1AN8sQUlohLykp9J9GKKvibjHKMCZaAu/s='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-w9l/AfqHRFLpflMXPq1ut9nicGgxIvaB/tTguHJflsY='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1083,6 +1083,8 @@ a.chip:hover, a.pchip:hover { border-color: var(--blue); color: var(--ink); }
 .fact { display: grid; grid-template-columns: 72px 1fr; gap: 12px; font-size: 15px; line-height: 1.5; }
 .fact .k { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: 600; padding-top: 3px; }
 .fact .v a { color: var(--blue); }
+.mh-add { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.mh-add .btn { min-width: 180px; }
 .fact small { color: var(--faint); font-size: 13px; margin-left: 6px; white-space: nowrap; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 16px; }
 .gallery.big { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); margin: 0; }
@@ -1315,6 +1317,8 @@ svg.filtered .node.off { opacity: .2; }
 .sent { max-width: 640px; display: grid; gap: 12px; justify-items: start; padding: 28px; }
 .sent h2 { font-size: 26px; } .sent p { margin: 0; color: var(--muted); }
 .kicon.big { width: 48px; height: 48px; border-radius: 14px; }
+.nftarget { display: flex; align-items: center; gap: 14px; max-width: 640px; margin-bottom: 14px; padding: 14px 18px; }
+.nftarget b { display: block; font: 600 16px var(--display); } .nftarget small { display: block; color: var(--faint); font-size: 13px; }
 
 /* projects pages (same look as a person) */
 .person-head { display: flex; gap: 26px; align-items: center; margin-bottom: 24px; background: var(--card); border: 1px solid var(--line);
@@ -1421,7 +1425,7 @@ a.srow:hover { color: var(--blue); }
   .thumbs.n1 span { height: 160px; }
   .card .right { display: none; } .thumbs.n1 { grid-template-columns: 1fr; } .thumbs.n2 { grid-template-columns: 1fr 1fr; }
   .timeline.grid .cards, .related .cards, .box .cards { grid-template-columns: 1fr; }
-  .mem-head { padding: 20px; } .mem-head h1 { font-size: 28px; margin: 12px 0 14px; }
+  .mem-head { padding: 20px; } .mh-add .btn { width: 100%; } .mem-head h1 { font-size: 28px; margin: 12px 0 14px; }
   .fact { grid-template-columns: 58px 1fr; gap: 10px; }
   .gallery { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .gallery button:only-child { grid-column: 1 / -1; }
@@ -1792,8 +1796,13 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
   async function sendToInbox(fields, files, progress) {
     if (!keyring || !keyring.inbox) throw new Error("Sign in again once on this device to send memories from it.");
+    // An iPhone can hand over an empty file for a photo still in iCloud: say so before sending anything.
+    const tiny = files.findIndex(f => f.size < 2048);
+    if (tiny >= 0) throw new Error(`Photo ${tiny + 1} did not come through (it may still be downloading from iCloud). ` +
+      "Open it in Photos, wait a moment, then remove it here and pick it again.");
     const pub = await inboxKey();
     const id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+    const stamp = localNow().replace(/[-:]/g, "").replace("T", "-");
     const photos = [];
     for (let n = 0; n < files.length; n++) {
       const f = files[n];
@@ -1801,7 +1810,10 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       const data = new Uint8Array(await f.arrayBuffer());
       const path = `inbox/${id}-${n}.bin`;
       await upload(path, await sealInbox(pub, path, data));
-      photos.push({ n, name: f.name || `photo-${n + 1}.jpg`, type: f.type || "", size: data.length });
+      // iPhone Safari names every photo from the library "image.jpg": give each its own name.
+      const ext = ((/\.([a-z0-9]{2,5})$/i.exec(f.name || "") || [])[1] || (/heic|heif/i.test(f.type) ? "heic" : /png/i.test(f.type) ? "png" : "jpg")).toLowerCase();
+      const name = !f.name || /^image\.[a-z0-9]+$/i.test(f.name) ? `phone-${stamp}-${n + 1}.${ext}` : f.name;
+      photos.push({ n, name, type: f.type || "", size: data.length });
     }
     if (progress) progress(files.length, files.length);
     const item = Object.assign({ v: 1, id, sent: localNow(), photos }, fields);
@@ -2193,7 +2205,9 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       e.mentions.projects.map(n => `<a class="chip proj" href="${projectLink(n)}">${esc(n)}</a>`).join("")}</div></div>` : "";
     const where = e.coords && settings.map ? `<div class="box"><h4>On the map</h4><div id="minimap" class="minimap"></div>
       <a class="maplink" href="#/map/${enc(e.location || "")}">${e.location ? "See it with the other places" : "Open the map"}</a></div>` : "";
-    const addMore = window.MEM_ADD ? `<div class="box add"><a class="btn primary" href="#/add?entry=${enc(e.id)}">${icon("plus", 15)} Add photos to this entry</a></div>` : "";
+    // Add photos: on this computer through the Add tab; online (the phone) through the encrypted inbox.
+    const addHref = window.MEM_ADD ? `#/add?entry=${enc(e.id)}` : window.MEM_INBOX ? `#/new?entry=${enc(e.id)}` : "";
+    const addMore = addHref ? `<div class="mh-add"><a class="btn primary" href="${addHref}">${icon("plus", 15)} Add photos</a></div>` : "";
     const source = `<div class="box details"><h4>Details</h4>${e.source ? `<div class="kv"><span>From</span><div class="path">${
       esc(e.source)}</div></div>` : ""}<div class="kv"><span>File</span><div class="path">${esc(e.path)}</div></div></div>`;
     const tags = e.tags.length || e.kind ? `<div class="box"><h4>Tags</h4><div class="chips">${
@@ -2217,10 +2231,10 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const kind = ICON[e.kind] ? e.kind : "note";
     $view.innerHTML = `<a class="back" href="#/memories">${icon("back", 14)} Memories</a>
       <header class="mem-head"><div class="mh-top"><span class="kicon">${icon(kind)}</span>${e.kind ? `<span class="tag">${esc(e.kind)}</span>` : ""}</div>
-        <h1>${esc(e.title)}</h1><div class="facts">${facts}</div></header>
+        <h1>${esc(e.title)}</h1><div class="facts">${facts}</div>${addMore}</header>
       ${gallery(photos)}${recordings}
       <div class="split"><article class="prose parts">${parts}</article>
-        <aside class="side">${addMore}${where}${people}${projs}${named}${tags}${source}</aside></div>
+        <aside class="side">${where}${people}${projs}${named}${tags}${source}</aside></div>
       ${linked.length ? `<section class="related"><h2 class="mh">Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
       ${samePlace.length ? `<section class="related"><h2 class="mh">Same place${e.location ? " · " + esc(e.location) : ""}</h2><div class="cards">${samePlace.map(card).join("")}</div></section>` : ""}
       ${sameDay.length ? `<section class="related"><h2 class="mh">Same day</h2><div class="cards">${sameDay.map(card).join("")}</div></section>` : ""}
@@ -2835,11 +2849,21 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
 
   // ---------- add a memory from the phone (online: the encrypted inbox, app/unlock.js) ----------
-  const draft = { files: [], people: [], urls: [] };
-  function viewNew() {
+  const draft = { files: [], people: [], urls: [], entry: "" };
+  function viewNew(params) {
     const I = window.MEM_INBOX;
-    if (window.MEM_ADD) { location.replace("#/add"); return; }
-    const head = `<a class="back" href="#/memories">${icon("back", 14)} Memories</a>
+    const target = entryById.get((params && params.get("entry")) || "") || null;  // adding photos to this entry
+    if (window.MEM_ADD) { location.replace(target ? "#/add?entry=" + enc(target.id) : "#/add"); return; }
+    if (draft.entry !== (target ? target.id : "")) {  // a different page: start empty
+      draft.urls.forEach(u => URL.revokeObjectURL(u));
+      Object.assign(draft, { files: [], people: [], urls: [], entry: target ? target.id : "" });
+    }
+    const head = target
+      ? `<a class="back" href="#/memory/${enc(target.id)}">${icon("back", 14)} ${esc(target.title)}</a>
+      <div class="hero"><div><p class="eyebrow">Add to this memory</p><h1>Add photos</h1></div></div>
+      <a class="box nftarget" href="#/memory/${enc(target.id)}"><span class="kicon">${icon(ICON[target.kind] ? target.kind : "note", 16)}</span>
+        <span><b>${esc(target.title)}</b><small>${esc(fmtDate(target.date, true))}${target.time ? " · " + esc(target.time) : ""}${target.location ? " · " + esc(placeShort(target)) : ""}</small></span></a>`
+      : `<a class="back" href="#/memories">${icon("back", 14)} Memories</a>
       <div class="hero"><div><p class="eyebrow">Add to MEM</p><h1>New memory</h1></div></div>`;
     if (!I) {
       $view.innerHTML = head + `<div class="empty"><h3>Add memories from MEM online</h3><p>On your phone, open MEM online and use
@@ -2859,16 +2883,17 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       + draft.people.filter(n => !known.slice(0, 10).some(p => p.name === n)).map(n => `<button type="button" class="fchip" data-who="${esc(n)}" aria-pressed="true">${esc(n)}</button>`).join("");
     $view.innerHTML = head + `<form class="box newform" autocomplete="off">
         <label class="pickbox"><input type="file" name="photos" multiple accept="image/*">${icon("image", 22)}<b>Add photos</b>
-          <small>Pick the originals: they keep the date and place.</small></label>
+          <small>From your library, or take one now. You can pick several.</small></label>
         <div class="picked">${thumbs()}</div>
+        ${target ? `<label class="nf">Anything to add? <small>(optional, added under “What happened”)</small><textarea name="text" rows="3" placeholder="In your words"></textarea></label>` : `
         <label class="nf">What happened <textarea name="text" rows="5" placeholder="In your words"></textarea></label>
         <label class="nf">Title <input name="title" placeholder="A few words (optional)"></label>
         <div class="nf2"><label class="nf">Date <input type="date" name="date"></label><label class="nf">Time <input type="time" name="time"></label></div>
-        <p class="nfh">Leave the date and time empty to take them from the photos.</p>
+        <p class="nfh">Leave them empty to take them from the photos, or the day you send it. An iPhone often leaves the date and place out of photos picked here, so type them if they matter.</p>
         <label class="nf">Place <input name="location" list="nf-places" placeholder="Name of the place"></label>
         <datalist id="nf-places">${places.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
         <div class="nf"><span>Who was there</span><div class="chips nfwho">${chipsHtml()}</div>
-          <input name="who" list="nf-people" placeholder="Someone else (Enter)"><datalist id="nf-people">${P.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist></div>
+          <input name="who" list="nf-people" placeholder="Someone else (Enter)"><datalist id="nf-people">${P.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist></div>`}
         <button type="submit" class="btn primary nfsend">${icon("arrow", 16)} Send to my computer</button>
         <p class="nfmsg" aria-live="polite"></p>
         <p class="nfh">Encrypted on this phone before it leaves. It waits in your private storage until MEM on your computer picks it up;
@@ -2876,7 +2901,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       </form>
       <p class="nfwait muted small"></p>`;
     const form = $view.querySelector("form"), msg = $view.querySelector(".nfmsg");
-    const redraw = () => { $view.querySelector(".picked").innerHTML = thumbs(); $view.querySelector(".nfwho").innerHTML = chipsHtml(); };
+    const redraw = () => { $view.querySelector(".picked").innerHTML = thumbs(); const w = $view.querySelector(".nfwho"); if (w) w.innerHTML = chipsHtml(); };
     const waiting = () => I.waiting().then(n => { const el = $view.querySelector(".nfwait");
       if (el && n !== null) el.textContent = n ? `${plural(n, "memory")} waiting for your computer.` : "Nothing waiting for your computer."; }).catch(() => {});
     waiting();
@@ -2889,7 +2914,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       if (b.dataset.unpick !== undefined) { const i = +b.dataset.unpick; URL.revokeObjectURL(draft.urls[i]); draft.files.splice(i, 1); draft.urls.splice(i, 1); redraw(); }
       if (b.dataset.who !== undefined) { const n = b.dataset.who, i = draft.people.indexOf(n); if (i < 0) draft.people.push(n); else draft.people.splice(i, 1); redraw(); }
     });
-    form.who.addEventListener("keydown", ev => {
+    if (form.who) form.who.addEventListener("keydown", ev => {
       if (ev.key !== "Enter") return;
       ev.preventDefault();
       const n = form.who.value.replace(/\s+/g, " ").trim();
@@ -2903,15 +2928,19 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       const btn = form.querySelector(".nfsend");
       btn.disabled = true;
       try {
-        const r = await I.send({ title: form.title.value.trim(), date: form.date.value, time: form.time.value,
-          location: form.location.value.trim(), people: draft.people.slice(), text },
+        const fields = target ? { entry: target.id, title: "", date: "", time: "", location: "", people: [], text }
+          : { title: form.title.value.trim(), date: form.date.value, time: form.time.value,
+              location: form.location.value.trim(), people: draft.people.slice(), text };
+        const r = await I.send(fields,
           draft.files, (n, total) => { msg.textContent = n < total ? `Encrypting and sending photo ${n + 1} of ${total}…` : "Sending your words…"; });
         draft.urls.forEach(u => URL.revokeObjectURL(u));
         draft.files = []; draft.urls = []; draft.people = [];
+        const what = r.photos ? plural(r.photos, "photo") + (text ? " and your words are" : (r.photos === 1 ? " is" : " are")) : "Your words are";
         $view.innerHTML = head + `<section class="box sent"><span class="kicon big">${icon("arrow", 22)}</span><h2>Sent to your computer</h2>
-          <p>${r.photos ? plural(r.photos, "photo") + " and your words are" : "Your words are"} waiting, encrypted, in your private storage.
-          Next time MEM's Add tab opens on your computer, it picks them up: you check the faces, place and details there, then save.</p>
-          <div class="btns"><a class="btn primary" href="#/new" data-again>Add another</a><a class="btn" href="#/memories">Back to memories</a></div></section>`;
+          <p>${what} waiting, encrypted, in your private storage. Next time MEM's Add tab opens on your computer, it picks them up${
+            target ? `, ready to go into <b>${esc(target.title)}</b>` : ""}: you check the faces, place and details there, then save.</p>
+          <div class="btns"><a class="btn primary" href="#/new${target ? "?entry=" + enc(target.id) : ""}" data-again>${target ? "Add more photos" : "Add another"}</a>
+            <a class="btn" href="${target ? "#/memory/" + enc(target.id) : "#/memories"}">${target ? "Back to the memory" : "Back to memories"}</a></div></section>`;
         const again = $view.querySelector("[data-again]");
         again.addEventListener("click", e => { e.preventDefault(); render(); });
       } catch (e) {
@@ -3062,7 +3091,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const tab = { memory: "memories", person: "people", project: "projects" }[parts[0]] || parts[0] || "memories";
     document.querySelectorAll(".top .me").forEach(a => a.classList.toggle("on", tab === "account"));
     const $new = document.querySelector(".top .newbtn");
-    if ($new) { $new.hidden = !(window.MEM_ADD || window.MEM_INBOX) || tab === "new" || tab === "add";
+    if ($new) { $new.hidden = !(window.MEM_ADD || window.MEM_INBOX) || ["new", "add", "memory"].includes(parts[0]);  // a memory has its own Add photos
       $new.setAttribute("href", window.MEM_ADD ? "#/add" : "#/new"); }
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const extra = (window.MEM_VIEWS || {})[parts[0]];  // e.g. the Add tab, served by add.py only
@@ -3075,7 +3104,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     else if (parts[0] === "projects") viewProjects();
     else if (parts[0] === "project") viewProject(parts[1]);
     else if (parts[0] === "account") viewAccount();
-    else if (parts[0] === "new") viewNew();
+    else if (parts[0] === "new") viewNew(params);
     else viewMemories(params);
     $view.querySelectorAll("[data-clear]").forEach(a => a.addEventListener("click", () => { query = ""; $search.value = ""; }));
     if (!/^(memories)?$/.test(parts[0])) window.scrollTo(0, 0);
