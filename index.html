@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-H4SE+EVbxzv/avw/iWSeOtSaeB9OFAIbhIt+VIXH2Lw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-zz10YSYrRqvPf5MwE1jqJyzNECfL3OtA9vbSVoJVjUk='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-P/CQuItlX5SbFUtQH7wEsAQwKRKDXd8XP8rKjJEkLJ0=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-mCVtycXpEdBIEdJsD8jcM46gwLKsuIJHmKowGbJ7+B8='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Journal</title>
+<title>MEM</title>
 <style>
 /* required styles */
 
@@ -926,11 +926,43 @@ a.chip.proj:hover { background: var(--sage); color: #fff; }
 .proj-av { background: var(--sage); color: #fff; display: inline-flex; align-items: center; justify-content: center;
   border-radius: 14px; font-weight: 600; }
 
+/* ---------- map filters ---------- */
+.mapf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 14px; }
+.mapf select, .mapf input {
+  width: 100%; min-width: 0; font: inherit; font-size: 13.5px; padding: 7px 10px; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line-strong); border-radius: 9px;
+}
+.mapf select:focus, .mapf input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.mapf .clear { grid-column: 1 / -1; font-size: 13px; color: var(--accent); font-weight: 500; }
+.hits { margin: 2px 0 10px 14px; padding-left: 10px; border-left: 2px solid var(--line); }
+.hit { display: block; padding: 5px 0; }
+.hit .t { display: block; font-weight: 500; }
+.hit small { display: block; color: var(--muted); font-size: 12px; }
+.hit .why { display: block; color: var(--accent); font-size: 12px; }
+.hit:hover .t { color: var(--accent); }
+.pop .hit { padding: 4px 0; }
+.unmapped h3 { font-size: 15px; margin: 18px 0 6px; }
+/* ---------- map backgrounds and the memory page's small map ---------- */
+.minimap { height: 220px; border-radius: 12px; overflow: hidden; background: #ebe6dd; box-shadow: var(--shadow); }
+.minimap .leaflet-control-attribution { font-size: 9px; line-height: 1.3; max-width: 100%; white-space: normal; }
+.maplink { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--accent); font-weight: 500; }
+.leaflet-control-layers { border-radius: 10px !important; font-family: var(--sans); font-size: 13px; }
+/* sign-in fields: show / hide what is typed */
+.unlock .field { position: relative; display: block; }
+.unlock .field input { width: 100%; padding-right: 64px; }
+.unlock .field.shown input { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .02em; }
+.unlock button.reveal {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%); padding: 4px 9px; border-radius: 7px;
+  font-size: 12px; font-weight: 600; background: var(--paper); color: var(--muted); border: 1px solid var(--line);
+}
+.unlock button.reveal:hover { color: var(--ink); }
+.unlock button.reveal:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#/memories">Journal</a>
+  <a class="brand" href="#/memories">MEM</a>
   <nav class="tabs">
     <a data-tab="memories" href="#/memories">Memories</a>
     <a data-tab="map" href="#/map">Map</a>
@@ -975,15 +1007,38 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   box.className = "unlock";
   box.innerHTML = `
     <form>
-      <h1>Journal</h1>
-      <label>Email <input name="email" type="email" autocomplete="username" required></label>
-      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-      <label>Passphrase <input name="passphrase" type="password" autocomplete="off" required></label>
+      <h1>MEM</h1>
+      <label>Email <span class="field"><input name="email" type="email" autocomplete="username" required spellcheck="false"></span></label>
+      <label>Password <span class="field"><input name="password" type="password" autocomplete="current-password" required></span></label>
+      <label>Passphrase <span class="field"><input name="passphrase" type="password" autocomplete="off" required spellcheck="false"></span></label>
       <button type="submit">Open</button>
       <p class="unlock-msg" aria-live="polite"></p>
     </form>`;
   document.body.appendChild(box);
   const form = box.querySelector("form");
+  // Show / hide what is typed in each field, to catch a typo. Password and passphrase start hidden;
+  // the email starts shown (it is not a secret) and can be hidden the same way.
+  form.querySelectorAll(".field").forEach(f => {
+    const input = f.querySelector("input"), secret = input.type === "password";
+    const visible = secret ? "text" : input.type;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "reveal";
+    const set = shown => {
+      input.type = shown ? visible : "password";
+      b.textContent = shown ? "Hide" : "Show";
+      b.setAttribute("aria-pressed", String(shown));
+      b.setAttribute("aria-label", (shown ? "Hide " : "Show ") + input.name);
+      f.classList.toggle("shown", shown && secret);
+    };
+    b.addEventListener("click", () => {
+      const pos = input.selectionStart;
+      set(input.type === "password");
+      input.focus();
+      try { input.setSelectionRange(pos, pos); } catch (_) { /* email fields have no caret API */ }
+    });
+    set(!secret);
+    f.appendChild(b);
+  });
   const msg = box.querySelector(".unlock-msg");
   const say = t => { msg.textContent = t; };
   form.email.value = localStorage.getItem("journal-email") || "";
@@ -1216,10 +1271,17 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <div class="foot">${people}<div class="chips">${chips}</div></div></div></a>`;
   }
 
+  // Search: every word must appear somewhere in the entry (its words, tags, people, projects, place),
+  // ignoring case and accents ("chatelet" finds "Châtelet"). The body is searched as text, not markup.
+  const fold = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+  const textOf = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ENT[k]);
+  const hayOf = new Map();
   function matches(e, q) {
-    const hay = [e.title, e.location, e.kind, e.summary, e.html, e.date, e.time, e.source]
-      .concat(e.people, e.tags, e.projects, e.mentions.people, e.mentions.projects).join(" ").toLowerCase();
-    return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+    if (!hayOf.has(e)) hayOf.set(e, fold([e.title, e.location, e.kind, e.summary, textOf(e.html), e.date, e.time, e.source]
+      .concat(e.people, e.tags, e.projects, e.mentions.people, e.mentions.projects).join(" ")));
+    const hay = hayOf.get(e);
+    return fold(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
 
   // ---------- views ----------
@@ -1242,7 +1304,9 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <div class="stat"><b>${P.length}</b><span>${P.length === 1 ? "person" : "people"}</span></div>
       <div class="stat"><b>${places.size}</b><span>${places.size === 1 ? "place" : "places"}</span></div></div></div>`;
 
-    if (label) html += `<div class="filter">Showing ${plural(list.length, "memory")} ${esc(label)} · <a href="#/memories" data-clear>clear</a></div>`;
+    const toMap = new URLSearchParams(Object.entries({ person: f.person, kind: f.kind, tag: f.tag, q: query }).filter(([, v]) => v));
+    if (label) html += `<div class="filter">Showing ${plural(list.length, "memory")} ${esc(label)} · ${
+      f.place || f.project ? "" : `<a href="#/map?${toMap}">on the map</a> · `}<a href="#/memories" data-clear>clear</a></div>`;
 
     if (!label) {
       const t = new Date();
@@ -1303,6 +1367,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const named = e.mentions.people.length || e.mentions.projects.length ? `<div><h4>Mentions</h4><div class="chips">${
       e.mentions.people.map(n => `<a class="chip" href="${personLink(n)}">${esc(n)}</a>`).join("") +
       e.mentions.projects.map(n => `<a class="chip proj" href="${projectLink(n)}">${esc(n)}</a>`).join("")}</div></div>` : "";
+    const where = e.coords ? `<div><h4>Where</h4><div id="minimap" class="minimap"></div>
+      <a class="maplink" href="#/map/${enc(e.location || "")}">${e.location ? "See it with the other places" : "Open the map"}</a></div>` : "";
     const source = e.source ? `<div><h4>From</h4><div class="path">${esc(e.source)}</div></div>` : "";
     const tags = e.tags.length || e.kind ? `<div><h4>Tags</h4><div class="chips">${
       (e.kind ? `<a class="chip kind" href="#/memories?kind=${enc(e.kind)}">${esc(e.kind)}</a>` : "") +
@@ -1321,65 +1387,176 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         <h1>${esc(e.title)}</h1><div class="meta">${meta}</div></div>
       ${gallery(photos)}${recordings}
       <div class="split"><article class="prose">${body}</article>
-        <aside class="side">${people}${projs}${named}${tags}${source}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
+        <aside class="side">${where}${people}${projs}${named}${tags}${source}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
       ${linked.length ? `<section class="related"><h2>Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
       ${related.length ? `<section class="related"><h2>More with the same people</h2><div class="cards">${related.map(card).join("")}</div></section>` : ""}`;
     bindGallery(photos);
+    miniMap(e);
   }
 
-  function viewMap(focus) {
+  // Map backgrounds. "Map" is CARTO's street map; "Satellite" is Esri World Imagery (public tiles, no key) with
+  // CARTO's place names on top. Tiles are fetched from the provider for the area on screen, so whichever is
+  // chosen sees which area is being looked at (not the journal). The choice is remembered in this browser.
+  const CARTO = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  const BASES = {
+    Map: () => L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+      { subdomains: "abcd", maxZoom: 19, attribution: CARTO }),
+    Satellite: () => L.layerGroup([
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19, maxNativeZoom: 18,
+        attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community' }),
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png",
+        { subdomains: "abcd", maxZoom: 19, attribution: CARTO }),
+    ]),
+  };
+  function addBase(m, small) {
+    let pick = "Map";
+    try { pick = localStorage.getItem("mem-map-base") || "Map"; } catch (_) { /* storage off */ }
+    const layers = {};
+    Object.keys(BASES).forEach(k => { layers[k] = BASES[k](); });
+    (layers[pick] || layers.Map).addTo(m);
+    L.control.layers(layers, null, { position: "topright", collapsed: !!small }).addTo(m);
+    m.on("baselayerchange", ev => { try { localStorage.setItem("mem-map-base", ev.name); } catch (_) { /* storage off */ } });
+  }
+  // A small map on a memory's page, when it has coords.
+  let mini = null;
+  function miniMap(e) {
+    const el = document.getElementById("minimap");
+    if (!el || !window.L || !e.coords) return;
+    mini = L.map(el, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView(e.coords, 17);
+    addBase(mini, true);
+    L.circleMarker(e.coords, { radius: 9, color: "#fff", weight: 2.5, fillColor: "#b5573b", fillOpacity: .95 })
+      .addTo(mini).bindTooltip(esc(e.location || e.title), { direction: "top", offset: [0, -9] });
+  }
+
+  // Map. Filters: a person (in the entry or named in it), a kind, a keyword (tag) and words. Each place shows
+  // only the entries that match, each with why it matched and where it came from (its source).
+  function viewMap(focus, params) {
     document.querySelector("main").classList.add("wide");
-    const byPlace = new Map();
-    E.forEach(e => {
-      if (!e.location) return;
-      if (!byPlace.has(e.location)) byPlace.set(e.location, { name: e.location, coords: e.coords, items: [] });
-      const pl = byPlace.get(e.location);
-      pl.items.push(e);
-      if (!pl.coords && e.coords) pl.coords = e.coords;
-    });
-    const places = [...byPlace.values()].sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
-    const onMap = places.filter(p => p.coords);
+    const tally = pick => {
+      const m = new Map();
+      E.forEach(e => new Set(pick(e)).forEach(n => m.set(n, (m.get(n) || 0) + 1)));
+      return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    };
+    const opts = {
+      person: tally(e => e.people.concat(e.mentions.people)),
+      kind: tally(e => e.kind ? [e.kind] : []),
+      tag: tally(e => e.tags),
+    };
+    const f = { person: params.get("person") || "", kind: params.get("kind") || "", tag: params.get("tag") || "",
+                q: params.get("q") || "" };
+    const words = () => fold(f.q).split(/\s+/).filter(Boolean);
+    const filtered = () => !!(f.person || f.kind || f.tag || words().length);
+    const ok = e => (!f.person || e.people.includes(f.person) || e.mentions.people.includes(f.person))
+      && (!f.kind || e.kind === f.kind) && (!f.tag || e.tags.includes(f.tag)) && (!f.q || matches(e, f.q));
+
+    function why(e) {
+      const r = [];
+      if (f.person) r.push((e.people.includes(f.person) ? "with " : "mentions ") + f.person);
+      if (f.kind) r.push("kind " + f.kind);
+      if (f.tag) r.push("tagged " + f.tag);
+      words().forEach(w => {
+        const where = [["title", [e.title]], ["place", [e.location]], ["tags", e.tags],
+          ["people", e.people.concat(e.mentions.people)], ["projects", e.projects.concat(e.mentions.projects)],
+          ["text", [textOf(e.html)]]].filter(([, v]) => fold(v.join(" ")).includes(w)).map(([k]) => k);
+        r.push(`“${w}” in ${where.join(", ") || "details"}`);
+      });
+      return r;
+    }
+    const hit = e => {
+      const r = why(e);
+      return `<a class="hit" href="#/memory/${enc(e.id)}"><span class="t">${esc(e.title)}</span>
+        <small>${[fmtDate(e.date), e.time, e.kind, e.source && "from " + e.source].filter(Boolean).map(esc).join(" · ")}</small>
+        ${r.length ? `<span class="why">${r.map(esc).join(" · ")}</span>` : ""}</a>`;
+    };
+    const select = (name, any) => `<select name="${name}" aria-label="${any}"><option value="">${any}</option>${
+      opts[name].map(([v, c]) => `<option value="${esc(v)}"${v === f[name] ? " selected" : ""}>${esc(v)} (${c})</option>`).join("")}</select>`;
 
     $view.innerHTML = `<div class="mapwrap"><div class="places"><h2>Places</h2>
-      <div class="sub">${plural(places.length, "place")}${places.length > onMap.length ? ` · ${places.length - onMap.length} without coordinates` : ""}</div>
-      ${places.map((p, i) => `<div class="place${p.coords ? "" : " off"}" data-i="${i}">
-        <span class="badge">${p.items.length}</span><div class="n">${esc(p.name)}</div>
-        <div class="d">${p.coords ? "last " + esc(fmtDate(p.items[0].date)) : "add <code>coords: lat, lon</code> to show it"}</div></div>`).join("")
-      || `<div class="muted">No places yet. Give an entry a <code>location</code>.</div>`}
-      </div><div style="position:relative"><div id="map"></div>${onMap.length ? "" :
-        `<div class="mapnote">Nothing on the map yet. Add <code>coords: lat, lon</code> to an entry's front matter.</div>`}</div></div>`;
+      <form class="mapf" autocomplete="off">${select("person", "Anyone")}${select("kind", "Any kind")}
+        ${select("tag", "Any keyword")}<input name="q" type="search" placeholder="Words" aria-label="Words" value="${esc(f.q)}">
+        <a class="clear" href="#/map" hidden>Clear filters</a></form>
+      <div id="plist"></div></div>
+      <div style="position:relative"><div id="map"></div><div class="mapnote" hidden></div></div></div>`;
+    const $list = document.getElementById("plist");
+    const $note = $view.querySelector(".mapnote");
+    const $form = $view.querySelector(".mapf");
 
-    if (!window.L) {
+    let layer = null, markers = new Map(), places = [];
+    if (window.L) {
+      map = L.map("map", { zoomControl: true, attributionControl: true }).setView([46.6, 2.4], 5);
+      addBase(map);
+      layer = L.layerGroup().addTo(map);
+    } else {
       document.getElementById("map").innerHTML = `<div class="empty" style="margin:40px">The map library did not load.</div>`;
-      return;
     }
-    map = L.map("map", { zoomControl: true, attributionControl: true }).setView([46.6, 2.4], 5);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      subdomains: "abcd", maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    }).addTo(map);
 
-    const markers = new Map();
-    onMap.forEach(p => {
-      const r = 8 + 4 * Math.sqrt(p.items.length);
-      const m = L.circleMarker(p.coords, {
-        radius: r, color: "#fff", weight: 2.5, fillColor: "#b5573b", fillOpacity: .9,
-      }).addTo(map);
-      m.bindPopup(`<div class="pop"><div class="pt">${esc(p.name)}</div>${p.items.map(e =>
-        `<a href="#/memory/${enc(e.id)}">${esc(e.title)} <small>${esc(fmtDate(e.date))}</small></a>`).join("")}</div>`);
-      m.bindTooltip(esc(p.name), { direction: "top", offset: [0, -r] });
-      markers.set(p.name, m);
-    });
-    if (onMap.length === 1) map.setView(onMap[0].coords, 14);
-    else if (onMap.length > 1) map.fitBounds(L.latLngBounds(onMap.map(p => p.coords)), { padding: [60, 60], maxZoom: 15 });
-
-    function select(name) {
+    function pick(name) {
       const m = markers.get(name);
-      $view.querySelectorAll(".place").forEach(el => el.classList.toggle("on", places[+el.dataset.i].name === name));
+      $list.querySelectorAll(".place").forEach(el => el.classList.toggle("on", places[+el.dataset.i].name === name));
       if (m) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 14)); m.openPopup(); }
     }
-    $view.querySelectorAll(".place").forEach(el => el.addEventListener("click", () => select(places[+el.dataset.i].name)));
-    setTimeout(() => { map.invalidateSize(); if (focus) select(focus); }, 60);
+
+    function draw() {
+      const list = E.filter(ok);
+      const byPlace = new Map();
+      list.forEach(e => {
+        if (!e.location) return;
+        if (!byPlace.has(e.location)) byPlace.set(e.location, { name: e.location, coords: e.coords, items: [] });
+        const pl = byPlace.get(e.location);
+        pl.items.push(e);
+        if (!pl.coords && e.coords) pl.coords = e.coords;
+      });
+      places = [...byPlace.values()].sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+      const onMap = places.filter(p => p.coords);
+      const unmapped = list.filter(e => !e.location || !byPlace.get(e.location).coords);
+      const on = filtered();
+
+      $list.innerHTML = `<div class="sub">${on ? `${plural(list.length, "memory")} ${list.length === 1 ? "matches" : "match"} · ` : ""}${plural(places.length, "place")}${
+        places.length > onMap.length ? ` · ${places.length - onMap.length} without coordinates` : ""}</div>
+        ${places.map((p, i) => `<div class="place${p.coords ? "" : " off"}" data-i="${i}">
+          <span class="badge">${p.items.length}</span><div class="n">${esc(p.name)}</div>
+          <div class="d">${p.coords ? "last " + esc(fmtDate(p.items[0].date)) : "add <code>coords: lat, lon</code> to show it"}</div></div>
+          ${on ? `<div class="hits">${p.items.map(hit).join("")}</div>` : ""}`).join("")
+        || (on ? "" : `<div class="muted">No places yet. Give an entry a <code>location</code>.</div>`)}
+        ${on && unmapped.length ? `<div class="unmapped"><h3>Not on the map</h3><div class="hits">${unmapped.map(hit).join("")}</div></div>` : ""}
+        ${on && !list.length ? `<div class="muted">Nothing matches these filters.</div>` : ""}`;
+      $list.querySelectorAll(".place").forEach(el => el.addEventListener("click", () => pick(places[+el.dataset.i].name)));
+      $form.querySelector(".clear").hidden = !on;
+
+      const msg = !E.some(e => e.coords) ? "Nothing on the map yet. Add <code>coords: lat, lon</code> to an entry's front matter."
+        : (on && !onMap.length ? (list.length ? "None of the matching memories has a place on the map." : "Nothing matches these filters.") : "");
+      $note.innerHTML = msg;
+      $note.hidden = !msg;
+
+      if (!layer) return;
+      layer.clearLayers();
+      markers = new Map();
+      onMap.forEach(p => {
+        const r = 8 + 4 * Math.sqrt(p.items.length);
+        const m = L.circleMarker(p.coords, {
+          radius: r, color: "#fff", weight: 2.5, fillColor: "#b5573b", fillOpacity: .9,
+        }).addTo(layer);
+        m.bindPopup(`<div class="pop"><div class="pt">${esc(p.name)}</div>${p.items.map(hit).join("")}</div>`);
+        m.bindTooltip(esc(p.name), { direction: "top", offset: [0, -r] });
+        markers.set(p.name, m);
+      });
+      if (onMap.length === 1) map.setView(onMap[0].coords, 14);
+      else if (onMap.length > 1) map.fitBounds(L.latLngBounds(onMap.map(p => p.coords)), { padding: [60, 60], maxZoom: 15 });
+    }
+
+    // Filters change in place (the typed words keep focus); the address keeps them, for links and reloads.
+    const update = () => {
+      ["person", "kind", "tag", "q"].forEach(k => { f[k] = $form.elements[k].value.trim(); });
+      const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+      try { history.replaceState(null, "", "#/map" + (qs ? "?" + qs : "")); } catch (_) { /* address unchanged */ }
+      draw();
+    };
+    $form.addEventListener("change", update);
+    $form.elements.q.addEventListener("input", update);
+    $form.addEventListener("submit", ev => ev.preventDefault());
+    draw();
+    setTimeout(() => { if (map) map.invalidateSize(); if (focus) pick(focus); }, 60);
   }
 
   function graph() {
@@ -1529,7 +1706,9 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     $view.innerHTML = `<a class="back" href="#/people">← All people</a>
       <div class="person-head">${avatar(p.name, "lg")}<div><div class="eyebrow">Connection</div><h1>${esc(p.name)}</h1>
         <div class="r">${[p.relation, p.since && "since " + p.since].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div>
-        <div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div></div>
+        <div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}${
+          (together.get(p.name) || mentionedP.get(p.name) || []).length
+            ? `<a class="chip kind" href="#/map?person=${enc(p.name)}">See on the map</a>` : ""}</div></div></div>
       ${stats}
       ${p.html ? `<section class="block"><h2>Notes</h2><div class="prose">${p.html}</div></section>`
         : (p.path ? "" : `<section class="block"><div class="empty">No profile yet. Create <code>people/${esc(p.id)}.md</code> with a <code>name</code>, <code>photo</code> and notes.</div></section>`)}
@@ -1643,6 +1822,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   // ---------- routing ----------
   function render() {
     if (map) { map.remove(); map = null; }
+    if (mini) { mini.remove(); mini = null; }
     document.querySelector("main").classList.remove("wide");
     $lb.hidden = true;
     const h = location.hash.replace(/^#\/?/, "");
@@ -1651,8 +1831,10 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const params = new URLSearchParams(qs || "");
     const tab = { memory: "memories", person: "people", project: "projects" }[parts[0]] || parts[0] || "memories";
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
-    if (parts[0] === "memory") viewMemory(parts[1]);
-    else if (parts[0] === "map") viewMap(parts[1]);
+    const extra = (window.MEM_VIEWS || {})[parts[0]];  // e.g. the Add tab, served by add.py only
+    if (extra) extra($view, params, { esc, enc, fmtDate });
+    else if (parts[0] === "memory") viewMemory(parts[1]);
+    else if (parts[0] === "map") viewMap(parts[1], params);
     else if (parts[0] === "people") viewPeople();
     else if (parts[0] === "person") viewPerson(parts[1]);
     else if (parts[0] === "projects") viewProjects();
