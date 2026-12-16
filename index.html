@@ -1476,6 +1476,20 @@ a.srow:hover { color: var(--blue); }
   .delbtns .btn { width: 100%; }
 }
 
+/* Grid on phones: two columns of compact tiles (photo first, title, date), so it differs from the timeline. */
+@media (max-width: 720px) {
+  .timeline.grid .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .timeline.grid .card { padding: 10px 10px 12px; gap: 8px; border-radius: 16px; }
+  .timeline.grid .card .head { gap: 0; }
+  .timeline.grid .card .kicon, .timeline.grid .card .foot, .timeline.grid .card .sum { display: none; }
+  .timeline.grid .card:not(:has(.thumbs, .cph)) .sum { display: -webkit-box; -webkit-line-clamp: 4; font-size: 13px; }
+  .timeline.grid .card .t { font-size: 15px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .timeline.grid .card .when { margin-top: -4px; font-size: 12px; }
+  .timeline.grid .card .thumbs { order: -1; grid-template-columns: 1fr; }
+  .timeline.grid .card .thumbs span { height: auto; aspect-ratio: 1; }
+  .timeline.grid .card .thumbs span:not(:first-child) { display: none; }
+}
+
 </style>
 </head>
 <body>
