@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-DcFJeHkVQ6i0oXMFu2fooH5CHqndu1SlX9GKuj5YQWw='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-7XT79Z6puZZ1ZBeBtj1yJU6S5iqktZhuMkh6javuJrE='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1514,6 +1514,20 @@ a.srow:hover { color: var(--blue); }
   .cph:not(.oncard) { margin: 0 -16px 16px; width: auto; border-radius: 0; }
 }
 
+/* Memory page: tags, photo details and where it came from, behind More. */
+.memmore { margin-top: 16px; padding: 0 22px; }
+.memmore summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; list-style: none; }
+.memmore summary::-webkit-details-marker { display: none; }
+.memmore .mm-t { font: 600 16px var(--display); }
+.memmore summary small { flex: 1; color: var(--faint); font-size: 12.5px; }
+.memmore .chev svg { display: block; transition: transform .15s; } .memmore[open] .chev svg { transform: rotate(90deg); }
+.memmore .mm-body { display: grid; gap: 18px; padding: 4px 0 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+.mm-sec h4 { margin: 0 0 10px; font: 600 11.5px var(--text); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.mm-sec.prose.small { font-size: 13.5px; line-height: 1.6; }
+.mm-sec.prose.small ul { margin: 0; padding-left: 18px; }
+.mm-sec .kv { display: grid; gap: 2px; font-size: 12px; color: var(--faint); } .mm-sec .kv + .kv { margin-top: 10px; }
+@media (max-width: 720px) { .memmore { padding: 0 18px; } }
+
 </style>
 </head>
 <body>
@@ -2295,15 +2309,22 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     // Add photos: on this computer through the Add tab; online (the phone) through the encrypted inbox.
     const addHref = window.MEM_ADD ? `#/add?entry=${enc(e.id)}` : window.MEM_INBOX ? `#/new?entry=${enc(e.id)}` : "";
     const addMore = addHref ? `<div class="mh-add"><a class="btn primary" href="${addHref}">${icon("plus", 15)} Add photos</a></div>` : "";
-    const source = `<div class="box details"><h4>Details</h4>${e.source ? `<div class="kv"><span>From</span><div class="path">${
+    const source = `<div class="mm-sec details"><h4>Details</h4>${e.source ? `<div class="kv"><span>From</span><div class="path">${
       esc(e.source)}</div></div>` : ""}<div class="kv"><span>File</span><div class="path">${esc(e.path)}</div></div></div>`;
-    const tags = e.tags.length || e.kind ? `<div class="box"><h4>Tags</h4><div class="chips">${
+    const tags = e.tags.length || e.kind ? `<div class="mm-sec"><h4>Tags</h4><div class="chips">${
       (e.kind ? `<a class="chip kind" href="#/memories?kind=${enc(e.kind)}">${esc(e.kind)}</a>` : "") +
       e.tags.map(t => `<a class="chip" href="#/memories?tag=${enc(t)}">${esc(t)}</a>`).join("")}</div></div>` : "";
-    const body = e.html || `<p class="muted">Nothing written yet. Add to <code>${esc(e.path)}</code>.</p>`;
     // One card per part of the entry ("What happened", "Anecdotes", ...): split at its headings.
-    const parts = body.split(/(?=<h3>)/).map(x => x.trim()).filter(Boolean)
+    // "Photo details" (EXIF lines) goes behind More, with the tags and where the entry came from.
+    const all = String(e.html || "").split(/(?=<h3>)/).map(x => x.trim()).filter(Boolean);
+    const isDetails = x => /^<h3>\s*Photo details\s*<\/h3>/i.test(x);
+    const kept = all.filter(x => !isDetails(x));
+    const parts = (kept.length ? kept : [`<p class="muted">Nothing written yet. Add to <code>${esc(e.path)}</code>.</p>`])
       .map(x => `<section class="part">${x}</section>`).join("");
+    const photoDetails = all.filter(isDetails).map(x => `<div class="mm-sec prose small">${x.replace(/^<h3>/, "<h4>").replace(/<\/h3>/, "</h4>")}</div>`).join("");
+    const moreWhat = [tags && "tags", photoDetails && "photo details", "details"].filter(Boolean).join(", ");
+    const more = `<details class="box memmore"><summary><span class="mm-t">More</span><small>${esc(moreWhat)}</small><span class="chev">${icon("chev", 14)}</span></summary>
+      <div class="mm-body">${tags}${photoDetails}${source}</div></details>`;
 
     const linked = e.linked.map(id => entryById.get(id)).filter(Boolean);
     const samePlace = e.near.place.map(id => entryById.get(id)).filter(Boolean);
@@ -2321,7 +2342,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         <h1>${esc(e.title)}</h1><div class="facts">${facts}</div>${addMore}</header>
       ${heroPhotos(e, false)}${recordings}
       <div class="split"><article class="prose parts">${parts}</article>
-        <aside class="side">${where}${people}${projs}${named}${tags}${source}</aside></div>
+        <aside class="side">${where}${people}${projs}${named}</aside></div>
+      ${more}
       ${linked.length ? `<section class="related"><h2 class="mh">Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
       ${samePlace.length ? `<section class="related"><h2 class="mh">Same place${e.location ? " · " + esc(e.location) : ""}</h2><div class="cards">${samePlace.map(card).join("")}</div></section>` : ""}
       ${sameDay.length ? `<section class="related"><h2 class="mh">Same day</h2><div class="cards">${sameDay.map(card).join("")}</div></section>` : ""}
