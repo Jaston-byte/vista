@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-TPZKMagLa7xCSVelR8XeG0Spd+/CyUIQTF8mCXWwfQM='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-DcFJeHkVQ6i0oXMFu2fooH5CHqndu1SlX9GKuj5YQWw='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1485,9 +1485,33 @@ a.srow:hover { color: var(--blue); }
   .timeline.grid .card:not(:has(.thumbs, .cph)) .sum { display: -webkit-box; -webkit-line-clamp: 4; font-size: 13px; }
   .timeline.grid .card .t { font-size: 15px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .timeline.grid .card .when { margin-top: -4px; font-size: 12px; }
-  .timeline.grid .card .thumbs { order: -1; grid-template-columns: 1fr; }
-  .timeline.grid .card .thumbs span { height: auto; aspect-ratio: 1; }
-  .timeline.grid .card .thumbs span:not(:first-child) { display: none; }
+  .timeline.grid .card .cph { order: -1; aspect-ratio: 1; border-radius: 12px; }
+  .timeline.grid .card .cph-nav, .timeline.grid .card .cph-count { display: none; }
+}
+
+/* One large photo (cards and memory pages): a scroll-snap strip, so a swipe moves to the next one. */
+.cph { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-s); overflow: hidden; background: var(--soft); }
+.mem-page-hero { margin: 0 0 16px; }
+.cph:not(.oncard) { aspect-ratio: 4 / 3; max-height: 72vh; width: 100%; margin: 0 0 16px; border-radius: var(--r); }
+.cph-strip { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.cph-strip::-webkit-scrollbar { display: none; }
+.cph-i { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; cursor: zoom-in; user-select: none; -webkit-user-select: none; }
+.cph-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(15, 18, 24, .45); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cph-nav[hidden] { display: none; }
+.cph-nav.prev { left: 10px; } .cph-nav.next { right: 10px; }
+.cph-count { position: absolute; top: 10px; right: 10px; padding: 2px 9px; border-radius: 999px; background: rgba(15, 18, 24, .5); color: #fff; font-size: 12px; font-weight: 600; }
+.cph-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.cph-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 0 2px rgba(0, 0, 0, .4); }
+.cph-dots i.on { background: #fff; }
+#lightbox .lb-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .14); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
+#lightbox .lb-cap { display: flex; flex-direction: column; align-items: center; gap: 12px; bottom: calc(22px + env(safe-area-inset-bottom)); padding: 0 16px; }
+#lightbox .lb-post { cursor: pointer; }
+@media (max-width: 720px) {
+  #lightbox img { max-width: 100vw; border-radius: 0; }
+  .cph:not(.oncard) { margin: 0 -16px 16px; width: auto; border-radius: 0; }
 }
 
 </style>
@@ -2070,8 +2094,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       .concat(e.projects.map(t => `<span class="tag proj">${esc(t)}</span>`)).join("");
     const place = e.location ? `<span class="pchip">${icon("pin", 13)}${esc(placeShort(e))}</span>` : "";
     const who = e.people.length ? `<span class="stack">${e.people.slice(0, 4).map(n => avatar(n, "sm ring")).join("")}</span>` : "";
-    const thumbs = e.photos.length ? `<div class="thumbs n${Math.min(3, e.photos.length)}">${e.photos.slice(0, 3).map(f =>
-      `<span style="background-image:url('${photoUrl(f)}')"></span>`).join("")}</div>` : "";
+    const thumbs = heroPhotos(e, true);
     const when = d ? d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (e.time ? " · " + e.time : "") : (e.time || "");
     const right = e.photos.length > 1 ? plural(e.photos.length, "photo") : (e.time || "");
     const sum = e.summary ? `<p class="sum">${esc(e.summary)}</p>` : (draft ? `<p class="sum blank">Nothing written yet</p>` : "");
@@ -2080,6 +2103,37 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <div class="when">${esc(when)}</div>${sum}${thumbs}
       ${place || tags || extra || who ? `<div class="foot">${place}${tags}${extra}<span class="fill"></span>${who}</div>` : ""}</a>`;
   }
+  // A memory's photos as one large picture: swipe, or tap the arrows, for the next; tap the picture to see it
+  // enlarged (on a card, with "Go to post"). Works for cards anywhere, through one listener on #view.
+  function heroPhotos(e, onCard) {
+    const n = e.photos.length;
+    if (!n) return "";
+    return `<div class="cph${onCard ? " oncard" : ""}" data-e="${esc(e.id)}"><div class="cph-strip">${e.photos.map((f, i) =>
+      `<img class="cph-i" data-ph="${i}" src="${photoUrl(f)}" alt="${esc(e.title)}, photo ${i + 1} of ${n}" loading="lazy" draggable="false">`).join("")}</div>
+      ${n > 1 ? `<span class="cph-nav prev" data-step="-1" role="button" aria-label="Previous photo" hidden>‹</span><span class="cph-nav next" data-step="1" role="button" aria-label="Next photo">›</span>
+      <span class="cph-count">1 / ${n}</span><span class="cph-dots">${e.photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</span>` : ""}</div>`;
+  }
+  function heroAt(strip) {
+    const c = strip.closest(".cph"), i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)), n = strip.children.length;
+    c.querySelectorAll(".cph-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
+    const count = c.querySelector(".cph-count"); if (count) count.textContent = `${i + 1} / ${n}`;
+    const prev = c.querySelector(".prev"), next = c.querySelector(".next");
+    if (prev) prev.hidden = i <= 0;
+    if (next) next.hidden = i >= n - 1;
+    return i;
+  }
+  $view.addEventListener("click", ev => {
+    const c = ev.target.closest && ev.target.closest(".cph");
+    if (!c) return;
+    const nav = ev.target.closest(".cph-nav"), ph = ev.target.closest(".cph-i");
+    if (!nav && !ph) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const strip = c.querySelector(".cph-strip");
+    if (nav) { strip.scrollTo({ left: (heroAt(strip) + +nav.dataset.step) * strip.clientWidth, behavior: "smooth" }); return; }
+    const e = entryById.get(c.dataset.e);
+    if (e) openLightbox(e.photos.map(src => ({ src, cap: e.title })), +ph.dataset.ph, c.classList.contains("oncard") ? "#/memory/" + enc(e.id) : "");
+  });
+  $view.addEventListener("scroll", ev => { if (ev.target.classList && ev.target.classList.contains("cph-strip")) heroAt(ev.target); }, true);
   // In the timeline, a card sits beside its day.
   function row(e) {
     const d = parseDate(e.date);
@@ -2265,7 +2319,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     $view.innerHTML = `<a class="back" href="#/memories">${icon("back", 14)} Memories</a>
       <header class="mem-head"><div class="mh-top"><span class="kicon">${icon(kind)}</span>${e.kind ? `<span class="tag">${esc(e.kind)}</span>` : ""}</div>
         <h1>${esc(e.title)}</h1><div class="facts">${facts}</div>${addMore}</header>
-      ${gallery(photos)}${recordings}
+      ${heroPhotos(e, false)}${recordings}
       <div class="split"><article class="prose parts">${parts}</article>
         <aside class="side">${where}${people}${projs}${named}${tags}${source}</aside></div>
       ${linked.length ? `<section class="related"><h2 class="mh">Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
@@ -2273,7 +2327,6 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       ${sameDay.length ? `<section class="related"><h2 class="mh">Same day</h2><div class="cards">${sameDay.map(card).join("")}</div></section>` : ""}
       ${related.length ? `<section class="related"><h2 class="mh">More with the same people</h2><div class="cards">${related.map(card).join("")}</div></section>` : ""}
       ${canDelete() ? `<section class="memdel" id="memdel">${delButton()}</section>` : ""}`;
-    bindGallery(photos);
     miniMap(e);
     bindDelete(e);
   }
@@ -3146,8 +3199,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
 
   // ---------- lightbox ----------
   let lb = null;
-  function openLightbox(list, i) {
-    lb = { list, i };
+  function openLightbox(list, i, post) {
+    lb = { list, i, post: post || "" };
     showLb();
     $lb.hidden = false;
   }
@@ -3155,13 +3208,25 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const ph = lb.list[lb.i];
     const nav = lb.list.length > 1
       ? `<button class="lb-nav prev" data-d="-1">‹</button><button class="lb-nav next" data-d="1">›</button>` : "";
-    $lb.innerHTML = `<img src="${photoUrl(ph.src)}" alt="">${nav}<div class="lb-cap">${esc(ph.cap || "")} · ${lb.i + 1} / ${lb.list.length}</div>`;
+    $lb.innerHTML = `<img src="${photoUrl(ph.src)}" alt="">${nav}<button class="lb-x" data-x="1" aria-label="Close">×</button>
+      <div class="lb-cap"><span>${esc(ph.cap || "")}${lb.list.length > 1 ? ` · ${lb.i + 1} / ${lb.list.length}` : ""}</span>${
+        lb.post ? `<a class="btn primary lb-post" href="${lb.post}">Go to post ${icon("arrow", 15)}</a>` : ""}</div>`;
   }
   function stepLb(d) { lb.i = (lb.i + d + lb.list.length) % lb.list.length; showLb(); }
   $lb.addEventListener("click", ev => {
     const d = ev.target.dataset && ev.target.dataset.d;
     if (d) { stepLb(+d); return; }
+    if (ev.target.closest(".lb-post")) { $lb.hidden = true; return; }  // the link goes to the memory
+    if (lb && swiped) { swiped = false; return; }
     $lb.hidden = true;
+  });
+  // Swipe left or right on the enlarged photo for the next one.
+  let sx = null, swiped = false;
+  $lb.addEventListener("touchstart", ev => { sx = ev.touches.length === 1 ? ev.touches[0].clientX : null; swiped = false; }, { passive: true });
+  $lb.addEventListener("touchend", ev => {
+    if (sx === null || !lb || lb.list.length < 2) return;
+    const dx = ev.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 40) { swiped = true; stepLb(dx < 0 ? 1 : -1); }
   });
   document.addEventListener("keydown", ev => {
     if ($lb.hidden) return;
