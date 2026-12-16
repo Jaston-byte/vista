@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-kt+ShMQK2hschH/6yn9Ipezj+gAKYxqwxIgOnKQSTk8=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-c3HIigxlmC9e6icOjkXNH8nUBd7mEfPSo1gJsOQnHBY='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-kt+ShMQK2hschH/6yn9Ipezj+gAKYxqwxIgOnKQSTk8=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-+C7XXVEP0C8qhWN+Ik7DiY9p10T2sImG1Y+rqE7EElw='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1294,6 +1294,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   E.forEach(e => {
     ["photos", "audio", "projects", "related", "linked", "people", "tags"].forEach(k => { e[k] = e[k] || []; });
     e.mentions = e.mentions || { people: [], projects: [] };
+    e.near = e.near || { place: [], day: [] };
   });
   const personByName = new Map(P.map(p => [p.name, p]));
   const personById = new Map(P.map(p => [p.id, p]));
@@ -1506,7 +1507,10 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const body = e.html || `<p class="muted">Nothing written yet. Add to <code>${esc(e.path)}</code>.</p>`;
 
     const linked = e.linked.map(id => entryById.get(id)).filter(Boolean);
-    const related = E.filter(o => o !== e && !e.linked.includes(o.id) && o.people.some(n => e.people.includes(n))).slice(0, 4);
+    const samePlace = e.near.place.map(id => entryById.get(id)).filter(Boolean);
+    const sameDay = e.near.day.map(id => entryById.get(id)).filter(o => o && !e.near.place.includes(o.id));
+    const shown = new Set(e.linked.concat(e.near.place, e.near.day));
+    const related = E.filter(o => o !== e && !shown.has(o.id) && o.people.some(n => e.people.includes(n))).slice(0, 4);
     const recordings = e.audio.length ? `<div class="recordings">${e.audio.map(f => {
       const url = audioUrl(f);
       return url ? `<div class="rec"><span>🎙 ${esc(f)}</span><audio controls preload="none" src="${url}"></audio></div>`
@@ -1519,6 +1523,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <div class="split"><article class="prose">${body}</article>
         <aside class="side">${addMore}${where}${people}${projs}${named}${tags}${source}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
       ${linked.length ? `<section class="related"><h2>Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
+      ${samePlace.length ? `<section class="related"><h2>Same place${e.location ? " · " + esc(e.location) : ""}</h2><div class="cards">${samePlace.map(card).join("")}</div></section>` : ""}
+      ${sameDay.length ? `<section class="related"><h2>Same day</h2><div class="cards">${sameDay.map(card).join("")}</div></section>` : ""}
       ${related.length ? `<section class="related"><h2>More with the same people</h2><div class="cards">${related.map(card).join("")}</div></section>` : ""}`;
     bindGallery(photos);
     miniMap(e);
