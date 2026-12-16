@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-Q2OzyDIBkT4bXYbo3ggQdjwzZb5oAUhlARi5//SGVg4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-MPKK8fGo9cV1fb1216BF4jxI78WeiKbzx0yb8TrL5z0='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-4x6sg51Hzlfmj/gZSTrJYdcvzTqMoMZ45FzN+p3YAmA=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-61ONagRf+1AN8sQUlohLykp9J9GKKvibjHKMCZaAu/s='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -957,6 +957,7 @@ html.no-map .tabs a[data-tab=map], html.no-projects .tabs a[data-tab=projects] {
   align-items: center; justify-content: center; cursor: pointer; flex: none; }
 .newbtn { display: flex; }
 .newbtn[hidden] { display: none; }
+.newbtn span { display: none; }
 .top .me { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--bg); display: flex; align-items: center;
   justify-content: center; font: 600 13px var(--text); flex: none; }
 .top .me.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue); }
@@ -1001,7 +1002,7 @@ a.chip:hover, a.pchip:hover { border-color: var(--blue); color: var(--ink); }
 .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; font-weight: 500; }
 .btn:disabled { opacity: .6; cursor: default; }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; }
-.btns .btn { flex: 1 1 120px; }
+.btns .btn { flex: 1 1 120px; white-space: nowrap; }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; margin-bottom: 18px; }
 .back:hover { color: var(--ink); }
 .empty:not(.fld) { background: var(--card); border: 1px dashed var(--line2); border-radius: var(--r); padding: 34px; text-align: center; color: var(--muted); }
@@ -1264,6 +1265,57 @@ svg.filtered .node.off { opacity: .2; }
 .trow .lp { flex: none; max-width: 40%; font-size: 13px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trow:hover .lt { color: var(--blue); }
 
+/* export of one person */
+.xhead .ph-n h1 { font-size: 34px; margin: 4px 0; }
+.xnote { font-size: 13px; color: var(--faint); margin: -6px 0 18px; }
+.xgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.xgrid .tiles .stat span { white-space: nowrap; }
+.xsub { margin-top: 18px; }
+.xgrid .pchip { white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; }
+.xblock { margin-bottom: var(--gap); }
+.xm { grid-template-columns: 140px 1fr 24px; }
+.xh { margin: 28px 0 12px; }
+.xmem { margin-bottom: 12px; }
+.xmem .mh-top h3 { font-size: 20px; }
+.xmem .facts { margin: 14px 0 6px; }
+.xmem .fld { grid-template-columns: 80px 1fr; padding: 6px 0; border: 0; }
+.xmem .prose { font-size: 15px; line-height: 1.65; }
+.xmem .prose h3 { margin-top: 14px; font-size: 12px; }
+@media print {
+  .top, .tabs, .noprint, .newbtn, #lightbox { display: none !important; }
+  body { background: #fff; padding: 0; }
+  main { padding: 0; max-width: none; }
+  .box, .xmem { box-shadow: none; border-color: #ddd; break-inside: avoid; }
+  .xgrid { grid-template-columns: 1fr 1fr; }
+}
+
+/* a new memory, sent from the phone to the encrypted inbox */
+.newform { max-width: 640px; display: grid; gap: 16px; padding: 22px; }
+.pickbox { position: relative; display: grid; justify-items: center; gap: 4px; padding: 26px 16px; border: 1.5px dashed var(--line2);
+  border-radius: var(--r-s); background: var(--soft); color: var(--blue); text-align: center; cursor: pointer; }
+.pickbox b { color: var(--ink); font-size: 16px; } .pickbox small { color: var(--faint); }
+.pickbox input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pickbox:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.picked { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.picked:empty { display: none; }
+.pk { position: relative; aspect-ratio: 1; border-radius: 10px; background: var(--soft) center / cover no-repeat; }
+.pk button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(11, 12, 15, .7); color: #fff; font-size: 16px; line-height: 1; }
+.nf { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.nf input, .nf textarea { font: 16px var(--text); color: var(--ink); background: var(--card); border: 1px solid var(--line2);
+  border-radius: 10px; padding: 10px 12px; width: 100%; }
+.nf input { height: 46px; } .nf textarea { resize: vertical; line-height: 1.5; }
+.nf input:focus, .nf textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.nf2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nfh { margin: -8px 0 0; font-size: 12.5px; color: var(--faint); }
+.nfwho { margin-bottom: 4px; }
+.nfsend { min-height: 50px; font-size: 15px; }
+.nfmsg { margin: -6px 0 0; min-height: 1.3em; font-size: 14px; color: var(--blue-d); }
+.nfmsg:empty { display: none; }
+.sent { max-width: 640px; display: grid; gap: 12px; justify-items: start; padding: 28px; }
+.sent h2 { font-size: 26px; } .sent p { margin: 0; color: var(--muted); }
+.kicon.big { width: 48px; height: 48px; border-radius: 14px; }
+
 /* projects pages (same look as a person) */
 .person-head { display: flex; gap: 26px; align-items: center; margin-bottom: 24px; background: var(--card); border: 1px solid var(--line);
   border-radius: var(--r); padding: 24px 28px; }
@@ -1346,8 +1398,10 @@ a.srow:hover { color: var(--blue); }
   .tabs .me-tab { display: flex; }
   .tabs .me-tab .av { width: 22px; height: 22px; font-size: 9px; }
   .tabs .me-tab.on .av { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
-  .newbtn:not([hidden]) { display: flex; position: fixed; z-index: 1100; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom));
-    width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
+  .newbtn:not([hidden]) { display: flex; position: fixed; z-index: 1100; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom));
+    width: auto; height: 52px; padding: 0 20px 0 16px; gap: 8px; border-radius: 999px; font: 600 15px var(--text);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
+  .newbtn span { display: inline; }
 
   main { padding: 18px 16px 40px; }
   .hero { margin-bottom: 18px; gap: 16px; } .hero h1 { font-size: 34px; }
@@ -1393,6 +1447,10 @@ a.srow:hover { color: var(--blue); }
   .fld { grid-template-columns: 104px 1fr; }
   .person-head { padding: 20px; gap: 16px; } .person-head h1 { font-size: 30px; }
   .acct .stats { width: 100%; justify-content: space-between; }
+  .xhead .ph-n h1 { font-size: 28px; }
+  .xhead .btns { width: 100%; }
+  .xm { grid-template-columns: 110px 1fr 24px; }
+  .xmem .fld { grid-template-columns: 64px 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
@@ -1412,7 +1470,7 @@ a.srow:hover { color: var(--blue); }
   <span class="fill"></span>
   <label class="search"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" placeholder="Search" aria-label="Search memories, people, projects, places" autocomplete="off"><kbd>⌘K</kbd></label>
   <button class="search-btn" type="button" aria-label="Search"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-  <a class="newbtn" href="#/add" aria-label="Add photos" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></a>
+  <a class="newbtn" href="#/add" aria-label="Add memory" title="Add memory" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Add memory</span></a>
   <a class="me" href="#/account" aria-label="Account">Me</a>
   </div>
 </header>
@@ -1572,9 +1630,14 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       throw new Error("Wrong passphrase.");
     }
     const k = JSON.parse(td.decode(inner));
+    // The phone inbox's own tagging key, derived from the integrity key: it can sign inbox files only,
+    // so the integrity key itself stays verify-only here.
+    const ikm = await subtle.importKey("raw", b64(k.mac_key), "HKDF", false, ["deriveKey"]);
     return {
       priv: await subtle.importKey("pkcs8", b64(k.ecdh_pkcs8), { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]),
       mac: await subtle.importKey("raw", b64(k.mac_key), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]),
+      inbox: await subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: te.encode("mem-inbox-mac-v1") },
+        ikm, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign"]),
     };
   }
 
@@ -1599,12 +1662,13 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     return subtle.decrypt({ name: "AES-GCM", iv: body.subarray(65, 77), additionalData: path }, aes, body.subarray(77));
   }
 
-  let session = null;  // { access, refresh } of this tab, for signing out
+  let session = null;  // { access, refresh, at, kept } of this tab, for signing out and the phone inbox
+  let keyring = null;  // the unsealed keys, for the phone inbox
 
   async function open(email, password, passphrase, remember) {
     say("Signing in…");
     const s = await signIn(email, password);
-    session = { access: s.access_token, refresh: s.refresh_token };
+    session = { access: s.access_token, refresh: s.refresh_token, at: Date.now(), kept: !!remember };
     localStorage.setItem("journal-email", email);
     const meta = JSON.parse(td.decode(await fetchObj(s.access_token, "meta.json")));
     say("Unlocking…");
@@ -1612,7 +1676,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const data = await load(s.access_token, keys);
     if (remember) {
       await kept.put({ v: 1, url: C.url, bucket: C.bucket, email, refresh: s.refresh_token,
-                       priv: keys.priv, mac: keys.mac, since: new Date().toISOString() });
+                       priv: keys.priv, mac: keys.mac, inbox: keys.inbox, since: new Date().toISOString() });
     } else {
       await kept.drop();
     }
@@ -1624,11 +1688,11 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     form.classList.add("resuming");
     say("Opening MEM on this device…");
     const s = await renew(rec.refresh);
-    session = { access: s.access_token, refresh: s.refresh_token };
+    session = { access: s.access_token, refresh: s.refresh_token, at: Date.now(), kept: true };
     await kept.put(Object.assign({}, rec, { refresh: s.refresh_token }));
     let data;
     try {
-      data = await load(s.access_token, { priv: rec.priv, mac: rec.mac });
+      data = await load(s.access_token, { priv: rec.priv, mac: rec.mac, inbox: rec.inbox || null });
     } catch (e) {
       if (/integrity check failed/.test(e.message))  // the online copy has new keys (setup run again)
         throw Object.assign(new Error("The keys kept on this device no longer open MEM (was setup run again?). Sign in again."), { ended: true });
@@ -1638,6 +1702,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
 
   async function load(token, keys) {
+    keyring = keys;
     const data = JSON.parse(td.decode(await unseal(keys, "journal.bin", await fetchObj(token, "journal.bin"))));
 
     const ids = Object.entries(data.photoIds || {});
@@ -1666,8 +1731,90 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     window.JOURNAL_PHOTO_URL = f => urls.get(f) || "";
     // What the Account page shows about this device, and its "Sign out on this device" button.
     window.MEM_SESSION = { email: (info && info.email) || "", kept: !!(info && info.kept), signOut };
+    window.MEM_INBOX = { ready: !!(keyring && keyring.inbox), send: sendToInbox, waiting: inboxWaiting };
     box.remove();
     window.startJournal();
+  }
+
+  // ---------- the phone inbox: "Add memory" (format: top of sync.py) ----------
+  // Each photo and the item's words are encrypted here to the computer's inbox key, tagged with the
+  // inbox key derived above, and uploaded to inbox/; the computer's phone.py picks them up for its
+  // Add tab. Nothing about them is kept on this device.
+  const cat = (...parts) => {
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    parts.forEach(p => { out.set(p, o); o += p.length; });
+    return out;
+  };
+  async function token() {  // an access token that is still good (they last an hour)
+    if (Date.now() - session.at > 45 * 60 * 1000) {
+      const s = await renew(session.refresh);
+      session = Object.assign(session, { access: s.access_token, refresh: s.refresh_token, at: Date.now() });
+      if (session.kept) { const rec = await kept.get(); if (rec) await kept.put(Object.assign({}, rec, { refresh: s.refresh_token })); }
+    }
+    return session.access;
+  }
+  let inboxPub = null;
+  async function inboxKey() {
+    if (inboxPub) return inboxPub;
+    let k;
+    try { k = JSON.parse(td.decode(await fetchObj(await token(), "inbox-key.json"))); }
+    catch (e) { throw new Error("The inbox is not set up yet: run sync.py once on your computer."); }
+    const pub = b64(k.public_key || "");
+    if (k.v !== 1 || pub.length !== 65 ||
+        !await subtle.verify("HMAC", keyring.mac, b64(k.tag || ""), cat(te.encode("mem-inbox-key-v1\0"), pub)))
+      throw new Error("The inbox key online was not made by your computer; nothing was sent.");
+    inboxPub = await subtle.importKey("raw", pub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+    return inboxPub;
+  }
+  async function sealInbox(pub, path, data) {
+    const eph = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+    const ephRaw = new Uint8Array(await subtle.exportKey("raw", eph.publicKey));
+    const shared = await subtle.deriveBits({ name: "ECDH", public: pub }, eph.privateKey, 256);
+    const hk = await subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+    const p = te.encode(path);
+    const aes = await subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: ephRaw, info: te.encode("mem-inbox-v1 " + path) },
+      hk, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    const nonce = crypto.getRandomValues(new Uint8Array(12));
+    const body = cat(ephRaw, nonce, new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: nonce, additionalData: p }, aes, data)));
+    return cat(body, new Uint8Array(await subtle.sign("HMAC", keyring.inbox, cat(p, new Uint8Array([0]), body))));
+  }
+  async function upload(path, blob) {
+    const go = async () => fetch(C.url + "/storage/v1/object/" + C.bucket + "/" + path.split("/").map(encodeURIComponent).join("/"), {
+      method: "POST", body: blob,
+      headers: { apikey: C.key, Authorization: "Bearer " + await token(), "Content-Type": "application/octet-stream", "x-upsert": "false" } });
+    let r;
+    try { r = await go(); } catch (e) { throw new Error("No connection: nothing more was sent. Try again when you are online."); }
+    if (r.status === 401 || r.status === 403) { session.at = 0; r = await go(); }  // renew once
+    if (!r.ok) throw new Error("Upload failed (" + r.status + "). Try again.");
+  }
+  const localNow = () => { const d = new Date(), z = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+  async function sendToInbox(fields, files, progress) {
+    if (!keyring || !keyring.inbox) throw new Error("Sign in again once on this device to send memories from it.");
+    const pub = await inboxKey();
+    const id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+    const photos = [];
+    for (let n = 0; n < files.length; n++) {
+      const f = files[n];
+      if (progress) progress(n, files.length);
+      const data = new Uint8Array(await f.arrayBuffer());
+      const path = `inbox/${id}-${n}.bin`;
+      await upload(path, await sealInbox(pub, path, data));
+      photos.push({ n, name: f.name || `photo-${n + 1}.jpg`, type: f.type || "", size: data.length });
+    }
+    if (progress) progress(files.length, files.length);
+    const item = Object.assign({ v: 1, id, sent: localNow(), photos }, fields);
+    const path = `inbox/${id}-item.bin`;  // last: the computer takes an item only once this is there
+    await upload(path, await sealInbox(pub, path, te.encode(JSON.stringify(item))));
+    return { id, photos: photos.length };
+  }
+  async function inboxWaiting() {  // how many items wait for the computer (their names say nothing else)
+    const r = await fetch(C.url + "/storage/v1/object/list/" + C.bucket, { method: "POST",
+      headers: { apikey: C.key, Authorization: "Bearer " + await token(), "Content-Type": "application/json" },
+      body: JSON.stringify({ prefix: "inbox", limit: 1000, offset: 0 }) });
+    if (!r.ok) return null;
+    return (await r.json()).filter(o => /-item\.bin$/.test(o.name || "")).length;
   }
 
   // End this session at Supabase (this device only), forget what was kept, back to the sign-in form.
@@ -1834,6 +1981,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 8"/>',
     event: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
     draft: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/>',
+    download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
@@ -2481,7 +2629,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     "then there they this to was we were what when which who will with you your not no yes up out about after again all also am any been before " +
     "both can could did do does down each few further how into just more most much must now off once only other over own same should some such " +
     "than too under until very while why would yourself le la les un une des du de et en au aux pour par sur dans avec est sont ce cette ces qui que " +
-    "quoi il elle ils elles on nous vous je tu mon ma mes ton ta tes son sa ses notre votre leur leurs pas plus ne se sa à où y d l c j n s t qu").split(" "));
+    "quoi il elle ils elles on nous vous je tu mon ma mes ton ta tes son sa ses notre votre leur leurs pas plus ne se sa à où y d l c j n s t qu " +
+    "happened anecdotes later transcript scene details").split(" ")); // the last line: MEM's own section names
   function topWords(list, skip) {
     const c = new Map();
     const no = new Set(skip.flatMap(n => fold(n).split(/\s+/)));
@@ -2528,7 +2677,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <header class="box phead">${avatar(p.name, "xl ring")}<div class="ph-n"><h1>${esc(p.name)}</h1>
         <div class="chips">${p.relation ? `<span class="tag">${esc(p.relation)}</span>` : ""}${last ? `<span class="tag blue"><i class="dot blue"></i>Seen ${esc(ago(last.date))}</span>` : ""}</div></div>
         <div class="ph-r"><div class="stats">${stat(list.length, "memory")}${stat(places.size, "place")}${stat(photos.length, "photo")}</div>
-        <div class="btns">${settings.map && (list.length || (mentionedP.get(p.name) || []).length) ? `<a class="btn" href="#/map?person=${enc(p.name)}">On the map</a>` : ""}</div></div></header>
+        <div class="btns">${settings.map && (list.length || (mentionedP.get(p.name) || []).length) ? `<a class="btn" href="#/map?person=${enc(p.name)}">On the map</a>` : ""}<a class="btn" href="#/person/${enc(p.id)}/export">Export</a></div></div></header>
       <div class="ptools"><label class="switch"><input type="checkbox" data-set="empty"${settings.empty ? " checked" : ""}><span></span> Empty fields</label>
         <label class="switch"><input type="checkbox" data-set="words"${settings.words ? " checked" : ""}><span></span> Word analysis</label>
         <span class="fill"></span><button type="button" class="btn small" data-all="1">Expand all</button><button type="button" class="btn small" data-all="0">Collapse all</button></div>
@@ -2555,6 +2704,221 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       $view.querySelectorAll("[data-w]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       $view.querySelectorAll(".wpane").forEach(x => { x.hidden = x.dataset.p !== b.dataset.w; });
     }));
+  }
+
+  // ---------- export: one person and what you do together ----------
+  // Built on this device from the journal already open; nothing is sent anywhere.
+  function personReport(p) {
+    const list = together.get(p.name) || [];
+    const named = (mentionedP.get(p.name) || []).filter(e => !e.people.includes(p.name));
+    const count = pick => { const c = new Map(); list.forEach(e => pick(e).forEach(n => c.set(n, (c.get(n) || 0) + 1))); return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+    const kindName = { event: "event", note: "note", voice: "voice note", image: "photo set" };
+    const byMonth = new Map();
+    list.forEach(e => { const k = (e.date || "").slice(0, 7) || "undated"; if (!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(e); });
+    const first = list[list.length - 1], last = list[0];
+    const spanDays = first && last && parseDate(first.date) && parseDate(last.date) ? Math.round((parseDate(last.date) - parseDate(first.date)) / 864e5) : 0;
+    return {
+      p, list, named, first, last, byMonth, spanDays,
+      kinds: count(e => [kindName[e.kind] || e.kind || "memory"]),
+      places: count(e => e.location ? [e.location] : []),
+      others: count(e => e.people.filter(n => n !== p.name)),
+      tags: count(e => e.tags),
+      projects: projectsOf(list),
+      photos: list.reduce((n, e) => n + e.photos.length, 0),
+      words: settings.words && list.length ? topWords(list, [p.name].concat(p.aliases, P.map(x => x.name))).slice(0, 12) : [],
+    };
+  }
+  const counted = l => l.map(([n, c]) => `${n} (${c})`).join(", ");
+  const exportDate = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+  // The entry's text as Markdown, from the HTML build_index.py made (headings, paragraphs, lists).
+  function htmlToMd(html) {
+    const doc = new DOMParser().parseFromString(`<div>${html || ""}</div>`, "text/html");
+    const out = [];
+    const inline = n => [...n.childNodes].map(c => c.nodeType === 3 ? c.textContent
+      : /^(STRONG|B)$/.test(c.tagName) ? `**${inline(c)}**` : /^(EM|I)$/.test(c.tagName) ? `*${inline(c)}*` : inline(c)).join("").replace(/\s+/g, " ").trim();
+    [...doc.body.firstChild.children].forEach(n => {
+      if (/^H\d$/.test(n.tagName)) out.push(`#### ${inline(n)}`);
+      else if (n.tagName === "UL" || n.tagName === "OL") out.push([...n.children].map((li, i) => (n.tagName === "OL" ? `${i + 1}. ` : "- ") + inline(li)).join("\n"));
+      else if (n.tagName === "BLOCKQUOTE") out.push(inline(n).split("\n").map(l => "> " + l).join("\n"));
+      else if (n.tagName !== "IMG") { const t = inline(n); if (t) out.push(t); }
+    });
+    return out.join("\n\n");
+  }
+
+  function reportMd(r) {
+    const { p, list } = r, L = [];
+    const when = e => fmtDate(e.date, true) + (e.time ? " · " + e.time : "");
+    L.push(`# ${p.name} and me`, "", `What we do together, from MEM. Exported on ${exportDate()} from ${plural(list.length, "memory")}` +
+      (r.first ? `, ${fmtDate(r.first.date)} to ${fmtDate(r.last.date)}.` : "."), "");
+    L.push("## At a glance", "");
+    if (p.relation) L.push(`- Relationship: ${p.relation}`);
+    if (p.aliases.length) L.push(`- Also called: ${p.aliases.join(", ")}`);
+    if (p.since) L.push(`- Since: ${p.since}`);
+    L.push(`- Memories together: ${list.length}` + (r.first ? ` (first ${fmtDate(r.first.date)}, last ${fmtDate(r.last.date)}, ${ago(r.last.date)})` : ""));
+    if (r.named.length) L.push(`- Named in ${plural(r.named.length, "other memory")} without being there`);
+    if (r.kinds.length) L.push(`- Kinds: ${counted(r.kinds)}`);
+    if (r.places.length) L.push(`- Places: ${counted(r.places)}`);
+    if (r.tags.length) L.push(`- What we did (tags): ${counted(r.tags)}`);
+    if (r.others.length) L.push(`- Often there too: ${counted(r.others)}`);
+    if (r.projects.length) L.push(`- Projects: ${counted(r.projects)}`);
+    if (r.photos) L.push(`- Photos: ${r.photos}`);
+    if (r.words.length) L.push(`- Words that come up most: ${counted(r.words)}`);
+    L.push("");
+    if (r.byMonth.size) {
+      L.push("## Over time", "");
+      [...r.byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([m, es]) =>
+        L.push(`- ${m === "undated" ? "Undated" : monthLabel(m + "-01")}: ${es.length} · ${es.slice().reverse().map(e => e.title).join("; ")}`));
+      L.push("");
+    }
+    if (p.html) L.push("## Notes on " + p.name, "", htmlToMd(p.html), "");
+    L.push("## Every memory together", "");
+    if (!list.length) L.push("None yet.", "");
+    list.forEach(e => {
+      L.push(`### ${e.title}`, "", `*${when(e)}*` + (e.location ? `  \nPlace: ${e.location}` : "") +
+        (e.people.length > 1 ? `  \nWith: ${e.people.join(", ")}` : "") + (e.tags.length ? `  \nTags: ${e.tags.join(", ")}` : "") +
+        (e.photos.length ? `  \nPhotos: ${e.photos.length}` : ""), "", htmlToMd(e.html) || e.summary || "", "");
+    });
+    if (r.named.length) {
+      L.push(`## Where ${p.name} is named`, "");
+      r.named.forEach(e => L.push(`- ${fmtDate(e.date)} · ${e.title}` + (e.summary ? `: ${e.summary.replace(/\s+/g, " ").trim()}` : "")));
+      L.push("");
+    }
+    return L.join("\n").replace(/\n{3,}/g, "\n\n");
+  }
+
+  function viewPersonExport(id) {
+    const p = personById.get(id);
+    if (!p) return notFound("person");
+    const r = personReport(p), { list } = r;
+    const row = (k, v) => v ? `<div class="fld"><span class="k">${k}</span><span class="v">${v}</span></div>` : "";
+    const chips = (l, cls) => l.map(([n, c]) => `<span class="${cls || "tag"}">${esc(n)} · ${c}</span>`).join("");
+    const months = [...r.byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const topM = Math.max(1, ...months.map(m => m[1].length));
+    $view.innerHTML = `<a class="back noprint" href="#/person/${enc(p.id)}">${icon("back", 14)} ${esc(p.name)}</a>
+      <header class="box phead xhead">${avatar(p.name, "lg ring")}<div class="ph-n"><p class="eyebrow">Export · ${esc(exportDate())}</p><h1>${esc(p.name)} and me</h1>
+        <p class="muted">${list.length ? `${plural(list.length, "memory")} together, ${esc(fmtDate(r.first.date))} to ${esc(fmtDate(r.last.date))}` : "No memories together yet"}</p></div>
+        <div class="btns noprint"><button type="button" class="btn primary" data-dl>${icon("download", 15)} Download (.md)</button><button type="button" class="btn" data-print>Print or PDF</button></div></header>
+      <p class="xnote noprint">Made on this device from the journal you have open; nothing is sent anywhere. The file holds the full text of these memories, so keep it somewhere private.</p>
+      <div class="xgrid">
+        <section class="box"><div class="box-h"><h3>At a glance</h3></div>
+          <div class="tiles">${stat(list.length, "memory")}${stat(r.places.length, "place")}${stat(r.byMonth.size, "month")}</div>
+          ${row("Relationship", esc(p.relation || ""))}${row("Also called", esc(p.aliases.join(", ")))}${row("Since", esc(p.since || ""))}
+          ${row("First", r.first ? esc(fmtDate(r.first.date)) : "")}${row("Last", r.last ? `${esc(fmtDate(r.last.date))} <small>${esc(ago(r.last.date))}</small>` : "")}
+          ${row("Kinds", esc(counted(r.kinds)))}${row("Photos", r.photos ? String(r.photos) : "")}
+          ${row("Named in", r.named.length ? esc(plural(r.named.length, "other memory")) : "")}</section>
+        <section class="box"><div class="box-h"><h3>What you do together</h3><small>tags</small></div>
+          ${r.tags.length ? `<div class="chips">${chips(r.tags)}</div>` : `<p class="muted small">No tags on these memories.</p>`}
+          ${r.places.length ? `<div class="mini-h xsub"><span>Where</span></div><div class="chips">${chips(r.places, "pchip")}</div>` : ""}
+          ${r.others.length ? `<div class="mini-h xsub"><span>Often there too</span></div><div class="chips">${chips(r.others)}</div>` : ""}
+          ${r.projects.length ? `<div class="mini-h xsub"><span>Projects</span></div><div class="chips">${chips(r.projects, "tag proj")}</div>` : ""}
+          ${r.words.length ? `<div class="mini-h xsub"><span>Words that come up most</span></div><div class="chips">${chips(r.words)}</div>` : ""}</section>
+      </div>
+      ${months.length ? `<section class="box xblock"><div class="box-h"><h3>Over time</h3><small>memories a month</small></div>${months.map(([m, es]) =>
+        `<div class="wrow xm"><span>${esc(m === "undated" ? "Undated" : monthLabel(m + "-01"))}</span><span class="wbar"><i class="on" style="width:${Math.round(100 * es.length / topM)}%"></i></span><b>${es.length}</b></div>`).join("")}</section>` : ""}
+      ${p.html ? `<section class="box xblock"><div class="box-h"><h3>Notes on ${esc(p.name)}</h3></div><div class="prose">${p.html}</div></section>` : ""}
+      <h2 class="mh xh">Every memory together</h2>
+      ${list.map(e => `<article class="box xmem"><div class="mh-top"><span class="kicon">${icon(e.kind, 16)}</span><h3>${esc(e.title)}</h3></div>
+        <div class="facts">${row("When", esc(fmtDate(e.date, true) + (e.time ? " · " + e.time : "")))}${row("Where", esc(e.location || ""))}
+          ${row("With", esc(e.people.join(", ")))}${row("Tags", esc(e.tags.join(", ")))}</div>
+        <div class="prose">${e.html || `<p>${esc(e.summary || "")}</p>`}</div></article>`).join("") || `<p class="muted">None yet.</p>`}
+      ${r.named.length ? `<h2 class="mh xh">Where ${esc(p.name)} is named</h2><section class="box">${r.named.map(e =>
+        `<a class="trow" href="#/memory/${enc(e.id)}"><span class="lt">${esc(e.title)}</span><span class="lp">${esc(fmtDate(e.date))}</span></a>`).join("")}</section>` : ""}`;
+    $view.querySelector("[data-dl]").addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([reportMd(r)], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `${p.id}-and-me-${new Date().toISOString().slice(0, 10)}.md`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+    $view.querySelector("[data-print]").addEventListener("click", () => window.print());
+  }
+
+  // ---------- add a memory from the phone (online: the encrypted inbox, app/unlock.js) ----------
+  const draft = { files: [], people: [], urls: [] };
+  function viewNew() {
+    const I = window.MEM_INBOX;
+    if (window.MEM_ADD) { location.replace("#/add"); return; }
+    const head = `<a class="back" href="#/memories">${icon("back", 14)} Memories</a>
+      <div class="hero"><div><p class="eyebrow">Add to MEM</p><h1>New memory</h1></div></div>`;
+    if (!I) {
+      $view.innerHTML = head + `<div class="empty"><h3>Add memories from MEM online</h3><p>On your phone, open MEM online and use
+        <b>Add memory</b>. On this computer, use the Add tab (<code>.venv/bin/python add.py</code>).</p></div>`;
+      return;
+    }
+    if (!I.ready) {
+      $view.innerHTML = head + `<div class="empty"><h3>Sign in again once on this device</h3><p>This device was signed in before
+        adding memories existed. Go to <a href="#/account">Me</a>, tap <b>Sign out on this device</b>, then sign in with
+        "Keep me signed in". After that, Add memory works here.</p></div>`;
+      return;
+    }
+    const known = [...P].sort((a, b) => ((together.get(b.name) || [])[0] || { date: "" }).date.localeCompare(((together.get(a.name) || [])[0] || { date: "" }).date));
+    const places = [...new Set(E.map(e => e.location).filter(Boolean))].sort();
+    const thumbs = () => draft.files.map((f, i) => `<span class="pk" style="background-image:url('${draft.urls[i]}')"><button type="button" data-unpick="${i}" aria-label="Remove photo ${i + 1}">×</button></span>`).join("");
+    const chipsHtml = () => known.slice(0, 10).map(p => `<button type="button" class="fchip" data-who="${esc(p.name)}" aria-pressed="${draft.people.includes(p.name)}">${esc(p.name)}</button>`).join("")
+      + draft.people.filter(n => !known.slice(0, 10).some(p => p.name === n)).map(n => `<button type="button" class="fchip" data-who="${esc(n)}" aria-pressed="true">${esc(n)}</button>`).join("");
+    $view.innerHTML = head + `<form class="box newform" autocomplete="off">
+        <label class="pickbox"><input type="file" name="photos" multiple accept="image/*">${icon("image", 22)}<b>Add photos</b>
+          <small>Pick the originals: they keep the date and place.</small></label>
+        <div class="picked">${thumbs()}</div>
+        <label class="nf">What happened <textarea name="text" rows="5" placeholder="In your words"></textarea></label>
+        <label class="nf">Title <input name="title" placeholder="A few words (optional)"></label>
+        <div class="nf2"><label class="nf">Date <input type="date" name="date"></label><label class="nf">Time <input type="time" name="time"></label></div>
+        <p class="nfh">Leave the date and time empty to take them from the photos.</p>
+        <label class="nf">Place <input name="location" list="nf-places" placeholder="Name of the place"></label>
+        <datalist id="nf-places">${places.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+        <div class="nf"><span>Who was there</span><div class="chips nfwho">${chipsHtml()}</div>
+          <input name="who" list="nf-people" placeholder="Someone else (Enter)"><datalist id="nf-people">${P.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist></div>
+        <button type="submit" class="btn primary nfsend">${icon("arrow", 16)} Send to my computer</button>
+        <p class="nfmsg" aria-live="polite"></p>
+        <p class="nfh">Encrypted on this phone before it leaves. It waits in your private storage until MEM on your computer picks it up;
+          you check it there (faces, place, photo details) and save it.</p>
+      </form>
+      <p class="nfwait muted small"></p>`;
+    const form = $view.querySelector("form"), msg = $view.querySelector(".nfmsg");
+    const redraw = () => { $view.querySelector(".picked").innerHTML = thumbs(); $view.querySelector(".nfwho").innerHTML = chipsHtml(); };
+    const waiting = () => I.waiting().then(n => { const el = $view.querySelector(".nfwait");
+      if (el && n !== null) el.textContent = n ? `${plural(n, "memory")} waiting for your computer.` : "Nothing waiting for your computer."; }).catch(() => {});
+    waiting();
+    form.photos.addEventListener("change", () => {
+      [...form.photos.files].forEach(f => { draft.files.push(f); draft.urls.push(URL.createObjectURL(f)); });
+      form.photos.value = ""; redraw();
+    });
+    form.addEventListener("click", ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.unpick !== undefined) { const i = +b.dataset.unpick; URL.revokeObjectURL(draft.urls[i]); draft.files.splice(i, 1); draft.urls.splice(i, 1); redraw(); }
+      if (b.dataset.who !== undefined) { const n = b.dataset.who, i = draft.people.indexOf(n); if (i < 0) draft.people.push(n); else draft.people.splice(i, 1); redraw(); }
+    });
+    form.who.addEventListener("keydown", ev => {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      const n = form.who.value.replace(/\s+/g, " ").trim();
+      if (n && !draft.people.includes(n)) draft.people.push(n);
+      form.who.value = ""; redraw();
+    });
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const text = form.text.value.trim();
+      if (!draft.files.length && !text) { msg.textContent = "Add a photo or a few words first."; return; }
+      const btn = form.querySelector(".nfsend");
+      btn.disabled = true;
+      try {
+        const r = await I.send({ title: form.title.value.trim(), date: form.date.value, time: form.time.value,
+          location: form.location.value.trim(), people: draft.people.slice(), text },
+          draft.files, (n, total) => { msg.textContent = n < total ? `Encrypting and sending photo ${n + 1} of ${total}…` : "Sending your words…"; });
+        draft.urls.forEach(u => URL.revokeObjectURL(u));
+        draft.files = []; draft.urls = []; draft.people = [];
+        $view.innerHTML = head + `<section class="box sent"><span class="kicon big">${icon("arrow", 22)}</span><h2>Sent to your computer</h2>
+          <p>${r.photos ? plural(r.photos, "photo") + " and your words are" : "Your words are"} waiting, encrypted, in your private storage.
+          Next time MEM's Add tab opens on your computer, it picks them up: you check the faces, place and details there, then save.</p>
+          <div class="btns"><a class="btn primary" href="#/new" data-again>Add another</a><a class="btn" href="#/memories">Back to memories</a></div></section>`;
+        const again = $view.querySelector("[data-again]");
+        again.addEventListener("click", e => { e.preventDefault(); render(); });
+      } catch (e) {
+        msg.textContent = e.message || String(e);
+        btn.disabled = false;
+      }
+    });
   }
 
   function projectsOf(list) {
@@ -2698,17 +3062,20 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const tab = { memory: "memories", person: "people", project: "projects" }[parts[0]] || parts[0] || "memories";
     document.querySelectorAll(".top .me").forEach(a => a.classList.toggle("on", tab === "account"));
     const $new = document.querySelector(".top .newbtn");
-    if ($new) $new.hidden = !window.MEM_ADD;
+    if ($new) { $new.hidden = !(window.MEM_ADD || window.MEM_INBOX) || tab === "new" || tab === "add";
+      $new.setAttribute("href", window.MEM_ADD ? "#/add" : "#/new"); }
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const extra = (window.MEM_VIEWS || {})[parts[0]];  // e.g. the Add tab, served by add.py only
     if (extra) extra($view, params, { esc, enc, fmtDate });
     else if (parts[0] === "memory") viewMemory(parts[1]);
     else if (parts[0] === "map") viewMap(parts[1], params);
     else if (parts[0] === "people") viewPeople();
+    else if (parts[0] === "person" && parts[2] === "export") viewPersonExport(parts[1]);
     else if (parts[0] === "person") viewPerson(parts[1]);
     else if (parts[0] === "projects") viewProjects();
     else if (parts[0] === "project") viewProject(parts[1]);
     else if (parts[0] === "account") viewAccount();
+    else if (parts[0] === "new") viewNew();
     else viewMemories(params);
     $view.querySelectorAll("[data-clear]").forEach(a => a.addEventListener("click", () => { query = ""; $search.value = ""; }));
     if (!/^(memories)?$/.test(parts[0])) window.scrollTo(0, 0);
