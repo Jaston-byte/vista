@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-P/CQuItlX5SbFUtQH7wEsAQwKRKDXd8XP8rKjJEkLJ0=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-mCVtycXpEdBIEdJsD8jcM46gwLKsuIJHmKowGbJ7+B8='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-kt+ShMQK2hschH/6yn9Ipezj+gAKYxqwxIgOnKQSTk8=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-c3HIigxlmC9e6icOjkXNH8nUBd7mEfPSo1gJsOQnHBY='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -957,6 +957,14 @@ a.chip.proj:hover { background: var(--sage); color: #fff; }
 }
 .unlock button.reveal:hover { color: var(--ink); }
 .unlock button.reveal:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* sign-in: keep me signed in, and sign out (online viewer only) */
+.unlock label.keep { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); }
+.unlock label.keep input { width: auto; padding: 0; }
+.unlock .keep-note { margin-top: -8px; font-size: 12px; color: var(--muted); }
+.unlock form.resuming > :not(h1):not(.unlock-msg) { display: none; }
+.top .signout { margin-left: 10px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card);
+  color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.top .signout:hover { color: var(--ink); border-color: var(--line-strong); }
 
 </style>
 </head>
@@ -986,8 +994,14 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
 </script>
 <script>
 /* Online viewer: sign in to Supabase, fetch the encrypted journal, decrypt it here, start app.js.
-   Used only by dist/site/index.html (written by sync.py). The passphrase, the unsealed keys and
-   the decrypted journal stay in this tab's memory; only the email is remembered (localStorage).
+   Used only by dist/site/index.html (written by sync.py). The passphrase and the decrypted journal
+   stay in this tab's memory; the email is remembered (localStorage).
+   "Keep me signed in on this device" (off unless ticked) also keeps, in this browser's IndexedDB:
+   the Supabase refresh token and the two unsealed keys as non-extractable CryptoKeys (usable by
+   this site's pages, never readable as bytes). Next visit, the page renews the session and opens
+   the journal with them, no typing. The passphrase is never stored and nothing decrypted is written
+   to the device. "Sign out on this device" ends this session at Supabase (scope=local, so sync.py's
+   own session and other devices stay signed in) and deletes what was kept.
    Format v2 (see sync.py): the passphrase unseals the private key and the integrity key from
    meta.json; every object must pass its HMAC before it is decrypted. */
 (function () {
@@ -1011,6 +1025,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <label>Email <span class="field"><input name="email" type="email" autocomplete="username" required spellcheck="false"></span></label>
       <label>Password <span class="field"><input name="password" type="password" autocomplete="current-password" required></span></label>
       <label>Passphrase <span class="field"><input name="passphrase" type="password" autocomplete="off" required spellcheck="false"></span></label>
+      <label class="keep"><input name="remember" type="checkbox"> Keep me signed in on this device</label>
+      <small class="keep-note">Only on your own device: anyone who can use this browser could then open MEM without the passphrase.</small>
       <button type="submit">Open</button>
       <p class="unlock-msg" aria-live="polite"></p>
     </form>`;
@@ -1051,8 +1067,49 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       body: JSON.stringify({ email, password }),
     });
     if (!r.ok) throw new Error(r.status === 400 ? "Wrong email or password." : "Sign-in failed (" + r.status + ").");
-    return (await r.json()).access_token;
+    return r.json();
   }
+
+  // A new session from a kept refresh token. Supabase hands out a new refresh token each time and
+  // ends the session if an old one is used again later, so the new one is saved at once.
+  async function renew(refresh) {
+    let r;
+    try {
+      r = await fetch(C.url + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { apikey: C.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refresh }),
+      });
+    } catch (e) {
+      throw Object.assign(new Error("Could not reach MEM's storage. Check the connection and reload."), { offline: true });
+    }
+    if (r.status === 400 || r.status === 401 || r.status === 403)
+      throw Object.assign(new Error("This device was signed out (the saved session ended). Sign in again."), { ended: true });
+    if (!r.ok) throw Object.assign(new Error("Could not renew the session (" + r.status + "). Reload to try again."), { offline: true });
+    return r.json();
+  }
+
+  // What "Keep me signed in" keeps, in IndexedDB (CryptoKeys can be stored there; localStorage can't).
+  const kept = (() => {
+    const run = (mode, fn) => new Promise((resolve, reject) => {
+      const req = indexedDB.open("mem-device", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("keep");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result, tx = db.transaction("keep", mode);
+        let out;
+        const r = fn(tx.objectStore("keep"));
+        r.onsuccess = () => { out = r.result; };
+        tx.oncomplete = () => { db.close(); resolve(out); };
+        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+    return {
+      get: () => run("readonly", st => st.get("me")).catch(() => null),
+      put: v => run("readwrite", st => st.put(v, "me")),
+      drop: () => run("readwrite", st => st.delete("me")).catch(() => {}),
+    };
+  })();
 
   async function fetchObj(token, name) {
     const r = await fetch(C.url + "/storage/v1/object/authenticated/" + C.bucket + "/" +
@@ -1105,13 +1162,45 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     return subtle.decrypt({ name: "AES-GCM", iv: body.subarray(65, 77), additionalData: path }, aes, body.subarray(77));
   }
 
-  async function open(email, password, passphrase) {
+  let session = null;  // { access, refresh } of this tab, for signing out
+
+  async function open(email, password, passphrase, remember) {
     say("Signing in…");
-    const token = await signIn(email, password);
+    const s = await signIn(email, password);
+    session = { access: s.access_token, refresh: s.refresh_token };
     localStorage.setItem("journal-email", email);
-    const meta = JSON.parse(td.decode(await fetchObj(token, "meta.json")));
+    const meta = JSON.parse(td.decode(await fetchObj(s.access_token, "meta.json")));
     say("Unlocking…");
     const keys = await unlockKeys(passphrase, meta);
+    const data = await load(s.access_token, keys);
+    if (remember) {
+      await kept.put({ v: 1, url: C.url, bucket: C.bucket, email, refresh: s.refresh_token,
+                       priv: keys.priv, mac: keys.mac, since: new Date().toISOString() });
+    } else {
+      await kept.drop();
+    }
+    show(data);
+  }
+
+  // Opening with what this device kept: no typing.
+  async function resume(rec) {
+    form.classList.add("resuming");
+    say("Opening MEM on this device…");
+    const s = await renew(rec.refresh);
+    session = { access: s.access_token, refresh: s.refresh_token };
+    await kept.put(Object.assign({}, rec, { refresh: s.refresh_token }));
+    let data;
+    try {
+      data = await load(s.access_token, { priv: rec.priv, mac: rec.mac });
+    } catch (e) {
+      if (/integrity check failed/.test(e.message))  // the online copy has new keys (setup run again)
+        throw Object.assign(new Error("The keys kept on this device no longer open MEM (was setup run again?). Sign in again."), { ended: true });
+      throw e;
+    }
+    show(data);
+  }
+
+  async function load(token, keys) {
     const data = JSON.parse(td.decode(await unseal(keys, "journal.bin", await fetchObj(token, "journal.bin"))));
 
     const ids = Object.entries(data.photoIds || {});
@@ -1128,21 +1217,61 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       }
     };
     await Promise.all([next(), next(), next(), next()]);
-
     delete data.photoIds;
+    data.__urls = urls;
+    return data;
+  }
+
+  function show(data) {
+    const urls = data.__urls;
+    delete data.__urls;
     window.JOURNAL = data;
     window.JOURNAL_PHOTO_URL = f => urls.get(f) || "";
     box.remove();
     window.startJournal();
+    const top = document.querySelector(".top");
+    if (top) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "signout"; b.textContent = "Sign out on this device";
+      b.addEventListener("click", signOut);
+      top.appendChild(b);
+    }
+  }
+
+  // End this session at Supabase (this device only), forget what was kept, back to the sign-in form.
+  async function signOut(ev) {
+    if (ev && ev.target) { ev.target.disabled = true; ev.target.textContent = "Signing out…"; }
+    const out = token => fetch(C.url + "/auth/v1/logout?scope=local", {
+      method: "POST", headers: { apikey: C.key, Authorization: "Bearer " + token } });
+    try {
+      let r = session ? await out(session.access) : null;
+      if (r && r.status === 401 && session.refresh) {  // the access token expired: renew once to sign out
+        const s = await renew(session.refresh);
+        r = await out(s.access_token);
+      }
+    } catch (_) { /* offline: what is kept here is deleted anyway; the session ends on its own */ }
+    await kept.drop();
+    session = null;
+    location.reload();
   }
 
   form.addEventListener("submit", ev => {
     ev.preventDefault();
     const f = form.elements;
-    form.querySelector("button").disabled = true;
-    open(f.email.value.trim(), f.password.value, f.passphrase.value).catch(err => {
+    form.querySelector("button[type=submit]").disabled = true;
+    open(f.email.value.trim(), f.password.value, f.passphrase.value, f.remember.checked).catch(err => {
       say(err.message || String(err));
-      form.querySelector("button").disabled = false;
+      form.querySelector("button[type=submit]").disabled = false;
+    });
+  });
+
+  kept.get().then(rec => {
+    if (!rec || rec.v !== 1 || rec.url !== C.url || rec.bucket !== C.bucket) return;
+    return resume(rec).catch(async err => {
+      if (err.ended) await kept.drop();  // offline: keep it, the next visit tries again
+      form.classList.remove("resuming");
+      form.remember.checked = !err.ended;
+      say(err.message || String(err));
     });
   });
 })();
@@ -1369,6 +1498,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       e.mentions.projects.map(n => `<a class="chip proj" href="${projectLink(n)}">${esc(n)}</a>`).join("")}</div></div>` : "";
     const where = e.coords ? `<div><h4>Where</h4><div id="minimap" class="minimap"></div>
       <a class="maplink" href="#/map/${enc(e.location || "")}">${e.location ? "See it with the other places" : "Open the map"}</a></div>` : "";
+    const addMore = window.MEM_ADD ? `<div><a class="chip kind" href="#/add?entry=${enc(e.id)}">+ Add photos to this entry</a></div>` : "";
     const source = e.source ? `<div><h4>From</h4><div class="path">${esc(e.source)}</div></div>` : "";
     const tags = e.tags.length || e.kind ? `<div><h4>Tags</h4><div class="chips">${
       (e.kind ? `<a class="chip kind" href="#/memories?kind=${enc(e.kind)}">${esc(e.kind)}</a>` : "") +
@@ -1387,7 +1517,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         <h1>${esc(e.title)}</h1><div class="meta">${meta}</div></div>
       ${gallery(photos)}${recordings}
       <div class="split"><article class="prose">${body}</article>
-        <aside class="side">${where}${people}${projs}${named}${tags}${source}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
+        <aside class="side">${addMore}${where}${people}${projs}${named}${tags}${source}<div><h4>File</h4><div class="path">${esc(e.path)}</div></div></aside></div>
       ${linked.length ? `<section class="related"><h2>Linked</h2><div class="cards">${linked.map(card).join("")}</div></section>` : ""}
       ${related.length ? `<section class="related"><h2>More with the same people</h2><div class="cards">${related.map(card).join("")}</div></section>` : ""}`;
     bindGallery(photos);
