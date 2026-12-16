@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-QnIzcc4M464cPWQ1d+LJiuX8lDMDIQvlZEOX5+9Pgh0='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-8CGviGSFoVWy7i3+a+heC0ZGzcvRgR6Tvnz3VZE5KaY='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1550,6 +1550,22 @@ a.srow:hover { color: var(--blue); }
 .leaflet-control-attribution { background: color-mix(in srgb, var(--card) 80%, transparent) !important; color: var(--faint); }
 .leaflet-control-attribution a { color: var(--muted); }
 
+/* Open in Maps and Share: on a memory's header and a place's popup. */
+.mh-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mh-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.mh-acts .btn { min-height: 44px; }
+.pop-acts { display: flex; gap: 6px; margin-top: 8px; }
+.pop .pbtn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 8px;
+  border: 1px solid var(--line2); border-radius: 9px; background: var(--card); color: var(--ink); font: 600 12.5px var(--text); cursor: pointer; white-space: nowrap; }
+.pop .pbtn:hover { border-color: var(--blue); color: var(--blue); }
+@media (max-width: 720px) {
+  .mh-add .btn.primary { width: 100%; }
+  .mh-acts { width: 100%; } .mh-acts .btn { flex: 1; padding: 0 10px; }
+}
+.mh-acts .btn { min-width: 0; }
+@media (max-width: 720px) { .mh-acts .btn { width: auto; } }
+.pop .pbtn svg { display: block; flex: none; width: 15px; height: 15px; }
+
 </style>
 </head>
 <body>
@@ -2090,6 +2106,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    share: '<path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+    nav: '<path d="M3 11l18-8-8 18-2-8-8-2z"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     chev: '<path d="m9 6 6 6-6 6"/>',
   };
@@ -2330,7 +2348,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <a class="maplink" href="#/map/${enc(e.location || "")}">${e.location ? "See it with the other places" : "Open the map"}</a></div>` : "";
     // Add photos: on this computer through the Add tab; online (the phone) through the encrypted inbox.
     const addHref = window.MEM_ADD ? `#/add?entry=${enc(e.id)}` : window.MEM_INBOX ? `#/new?entry=${enc(e.id)}` : "";
-    const addMore = addHref ? `<div class="mh-add"><a class="btn primary" href="${addHref}">${icon("plus", 15)} Add photos</a></div>` : "";
+    const addMore = `<div class="mh-add">${addHref ? `<a class="btn primary" href="${addHref}">${icon("plus", 15)} Add photos</a>` : ""}
+      <div class="mh-acts">${actButtons(mapsUrl(e.location, e.coords), "btn")}</div></div>`;
     const source = `<div class="mm-sec details"><h4>Details</h4>${e.source ? `<div class="kv"><span>From</span><div class="path">${
       esc(e.source)}</div></div>` : ""}<div class="kv"><span>File</span><div class="path">${esc(e.path)}</div></div></div>`;
     const tags = e.tags.length || e.kind ? `<div class="mm-sec"><h4>Tags</h4><div class="chips">${
@@ -2373,7 +2392,34 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       ${canDelete() ? `<section class="memdel" id="memdel">${delButton()}</section>` : ""}`;
     miniMap(e);
     bindDelete(e);
+    const sb = $view.querySelector(".mh-add [data-share]");
+    if (sb) sb.addEventListener("click", () => shareIt(shareMemory(e), sb));
   }
+
+  // ---------- open in Maps, share ----------
+  // Maps: Apple Maps on an iPhone, iPad or Mac (it opens the Maps app), Google Maps elsewhere. Tapping it hands the
+  // place (its coords and name) to that maps service. Share hands a short text (title, date, place, a maps link)
+  // to the app you pick on the phone's share sheet; nothing is sent until you choose one.
+  const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  function mapsUrl(name, c) {
+    if (!c) return "";
+    const ll = `${(+c[0]).toFixed(6)},${(+c[1]).toFixed(6)}`;
+    return apple ? `https://maps.apple.com/?ll=${ll}&q=${enc(String(name || "").split(",")[0] || "Place")}`
+      : `https://www.google.com/maps/search/?api=1&query=${ll}`;
+  }
+  async function shareIt(data, btn) {
+    const text = [data.text, data.url].filter(Boolean).join("\n");
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(text);
+      if (btn) { const was = btn.innerHTML; btn.innerHTML = "Copied"; setTimeout(() => { btn.innerHTML = was; }, 1600); }
+    } catch (err) { if (err && err.name !== "AbortError" && btn) btn.title = "Could not share: " + err.message; }
+  }
+  const shareMemory = e => ({ title: e.title, text: [e.title, fmtDate(e.date, true) + (e.time ? " · " + e.time : ""), e.location].filter(Boolean).join("\n"),
+                              url: mapsUrl(e.location, e.coords) || undefined });
+  const sharePlace = p => ({ title: p.name, text: p.name, url: mapsUrl(p.name, p.coords) || undefined });
+  const actButtons = (maps, cls) => `${maps ? `<a class="${cls}" href="${maps}" target="_blank" rel="noopener noreferrer">${icon("nav", 15)} Open in Maps</a>` : ""}
+    <button type="button" class="${cls}" data-share>${icon("share", 15)} Share</button>`;
 
   // ---------- deleting a memory ----------
   // On this computer (add.py) it moves to MEM's trash at once. Online (the phone) a request goes through the
@@ -2653,9 +2699,11 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     div.className = "pop";
     div.innerHTML = `<button type="button" class="pop-h" aria-expanded="false"><span class="pt">${esc(p.name)}</span>
         <small class="pc">${plural(p.items.length, "memory")} · ${esc(fmtDate(p.items[0].date))}</small><span class="chev">${icon("chev", 14)}</span></button>
+      <div class="pop-acts">${actButtons(mapsUrl(p.name, p.coords), "pbtn")}</div>
       <div class="pop-more" hidden>${p.items.map(e => `<a class="hit" href="#/memory/${enc(e.id)}"><span class="t">${esc(e.title)}</span>
         <small>${esc([fmtDate(e.date), e.time].filter(Boolean).join(" · "))}</small></a>`).join("")}</div>`;
-    const h = div.querySelector(".pop-h"), more = div.querySelector(".pop-more");
+    const h = div.querySelector(".pop-h"), more = div.querySelector(".pop-more"), sb = div.querySelector("[data-share]");
+    sb.addEventListener("click", () => shareIt(sharePlace(p), sb));
     h.addEventListener("click", () => { more.hidden = !more.hidden; h.setAttribute("aria-expanded", String(!more.hidden)); div.classList.toggle("open", !more.hidden); });
     return div;
   }
