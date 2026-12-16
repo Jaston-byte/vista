@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-a1p+jCgkcvKa4cOeTheBHIdUX7FjKR/HogaNMyeu0Lc='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-QnIzcc4M464cPWQ1d+LJiuX8lDMDIQvlZEOX5+9Pgh0='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1168,9 +1168,17 @@ a.chip:hover, a.pchip:hover { border-color: var(--blue); color: var(--ink); }
 .leaflet-container { font-family: var(--text); background: var(--soft); }
 .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: var(--lift); background: var(--card); color: var(--ink); }
 .leaflet-popup-tip { background: var(--card); }
-.leaflet-popup-content { margin: 14px 16px; min-width: 220px; }
-.pop .pt { font: 600 16px/1.3 var(--display); }
-.pop .pc { display: block; color: var(--faint); margin: 2px 0 8px; }
+.leaflet-popup-content { margin: 10px 12px; min-width: 0; }
+.leaflet-container a.leaflet-popup-close-button { display: none; }
+.pop { width: 210px; max-width: 64vw; }
+.pop-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; width: 100%; padding: 0; border: 0; background: none;
+  text-align: left; cursor: pointer; color: var(--ink); }
+.pop .pt { font: 600 15px/1.3 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop.open .pt { white-space: normal; }
+.pop .pc { grid-column: 1; display: block; color: var(--faint); font-size: 12px; margin-top: 1px; }
+.pop .chev { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--faint); }
+.pop .chev svg { display: block; transform: rotate(90deg); transition: transform .15s; } .pop.open .chev svg { transform: rotate(-90deg); }
+.pop-more { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
 .pop a { display: block; color: var(--ink); padding: 3px 0; } .pop a:hover { color: var(--blue); }
 .seg.basesw { box-shadow: var(--lift); border-color: var(--line); }
 .seg.basesw.small button { height: 30px; padding: 0 10px; font-size: 12px; }
@@ -1535,6 +1543,12 @@ a.srow:hover { color: var(--blue); }
   background: var(--card); color: var(--muted); font: italic 600 15px/1 Georgia, serif; cursor: pointer; z-index: 1; }
 .graph .ginfo[aria-expanded=true] { background: var(--ink); color: var(--card); border-color: var(--ink); }
 .graph .ginfo[aria-expanded=true] ~ .cap { padding-right: 40px; }
+
+/* Map markers and controls in the app's colours, on the Simple style. */
+.leaflet-container { background: var(--soft); font-family: var(--text); }
+.leaflet-bar a, .leaflet-bar a:hover { background: var(--card); color: var(--ink); border-color: var(--line2); }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--card) 80%, transparent) !important; color: var(--faint); }
+.leaflet-control-attribution a { color: var(--muted); }
 
 </style>
 </head>
@@ -2425,7 +2439,17 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
   const esri = (path, extra) => L.tileLayer(ESRI + path + "/MapServer/tile/{z}/{y}/{x}",
     Object.assign({ maxZoom: 19, maxNativeZoom: 18 }, extra || {}));
+  // "Simple" (the default) is Esri's grey canvas, light or dark with the app's theme, so the map reads like the page.
+  const darkTheme = () => document.documentElement.dataset.theme === "dark"
+    || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
   const BASES = {
+    Simple: () => {
+      const tone = darkTheme() ? "Dark" : "Light";
+      return L.layerGroup([
+        esri(`Canvas/World_${tone}_Gray_Base`, { attribution: 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors' }),
+        esri(`Canvas/World_${tone}_Gray_Reference`),
+      ]);
+    },
     Satellite: () => L.layerGroup([
       esri("World_Imagery", { attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community' }),
       esri("Reference/World_Transportation"),
@@ -2435,11 +2459,11 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   };
   // The Map / Satellite switch, drawn like the rest of the page (Leaflet's own control needs an image).
   function addBase(m, small) {
-    let pick = "Satellite";
-    try { pick = localStorage.getItem("mem-map-base") || "Satellite"; } catch (_) { /* storage off */ }
+    let pick = "Simple";
+    try { pick = localStorage.getItem("mem-map-style") || "Simple"; } catch (_) { /* storage off */ }
     const layers = {};
     Object.keys(BASES).forEach(k => { layers[k] = BASES[k](); });
-    let cur = layers[pick] || layers.Satellite;
+    let cur = layers[pick] || layers.Simple;
     cur.addTo(m);
     if (small === "none") return;
     const Switch = L.Control.extend({
@@ -2447,14 +2471,14 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       onAdd() {
         const div = L.DomUtil.create("div", "seg basesw" + (small ? " small" : ""));
         div.setAttribute("role", "group"); div.setAttribute("aria-label", "Map background");
-        div.innerHTML = ["Map", "Satellite"].map(k => `<button type="button" data-b="${k}" aria-pressed="${layers[k] === cur}">${k}</button>`).join("");
+        div.innerHTML = ["Simple", "Map", "Satellite"].map(k => `<button type="button" data-b="${k}" aria-pressed="${layers[k] === cur}">${k}</button>`).join("");
         L.DomEvent.disableClickPropagation(div);
         div.addEventListener("click", ev => {
           const btn = ev.target.closest("button");
           if (!btn || layers[btn.dataset.b] === cur) return;
           m.removeLayer(cur); cur = layers[btn.dataset.b]; cur.addTo(m);
           div.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
-          try { localStorage.setItem("mem-map-base", btn.dataset.b); } catch (_) { /* storage off */ }
+          try { localStorage.setItem("mem-map-style", btn.dataset.b); } catch (_) { /* storage off */ }
         });
         return div;
       },
@@ -2601,7 +2625,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         const m = L.circleMarker(p.coords, {
           radius: r, color: "#fff", weight: 3, fillColor: "#2563EB", fillOpacity: .95,
         }).addTo(layer);
-        m.bindPopup(`<div class="pop"><div class="pt">${esc(p.name)}</div><small class="pc">${plural(p.items.length, "memory")} · ${esc(fmtDate(p.items[0].date))}</small>${p.items.map(hit).join("")}</div>`);
+        m.bindPopup(() => placePop(p), { maxWidth: 260, minWidth: 0, autoPanPaddingTopLeft: [20, 70], autoPanPaddingBottomRight: [20, 20] });
         m.bindTooltip(esc(p.name), { direction: "top", offset: [0, -r] });
         markers.set(p.name, m);
       });
@@ -2621,6 +2645,19 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     $form.addEventListener("submit", ev => ev.preventDefault());
     draw();
     setTimeout(() => { if (map) map.invalidateSize(); if (focus) pick(focus); }, 60);
+  }
+
+  // A place's popup: its name on one line, cut short; tap it to open the full name and its memories.
+  function placePop(p) {
+    const div = document.createElement("div");
+    div.className = "pop";
+    div.innerHTML = `<button type="button" class="pop-h" aria-expanded="false"><span class="pt">${esc(p.name)}</span>
+        <small class="pc">${plural(p.items.length, "memory")} · ${esc(fmtDate(p.items[0].date))}</small><span class="chev">${icon("chev", 14)}</span></button>
+      <div class="pop-more" hidden>${p.items.map(e => `<a class="hit" href="#/memory/${enc(e.id)}"><span class="t">${esc(e.title)}</span>
+        <small>${esc([fmtDate(e.date), e.time].filter(Boolean).join(" · "))}</small></a>`).join("")}</div>`;
+    const h = div.querySelector(".pop-h"), more = div.querySelector(".pop-more");
+    h.addEventListener("click", () => { more.hidden = !more.hidden; h.setAttribute("aria-expanded", String(!more.hidden)); div.classList.toggle("open", !more.hidden); });
+    return div;
   }
 
   function graph() {
