@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-8CGviGSFoVWy7i3+a+heC0ZGzcvRgR6Tvnz3VZE5KaY='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-UupzbkZXhwBRSVju21tMWFqcDQ+uqdB3q7zI8nrTMGE='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1566,6 +1566,16 @@ a.srow:hover { color: var(--blue); }
 @media (max-width: 720px) { .mh-acts .btn { width: auto; } }
 .pop .pbtn svg { display: block; flex: none; width: 15px; height: 15px; }
 
+/* Add memory: take a photo or choose some; the place from where the phone is. */
+.pickrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pickrow .pickbox { padding: 20px 10px; text-align: center; }
+.pickbox.cam { border-style: solid; border-color: var(--blue); background: var(--blue-soft); }
+.pickbox.cam svg, .pickbox.cam b { color: var(--blue); }
+.nfpos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: -8px; font-size: 13px; color: var(--muted); }
+.nfpos:empty { display: none; }
+.nfpos svg { vertical-align: -2px; color: var(--blue); }
+.linkbtn { padding: 0; border: 0; background: none; color: var(--blue); font: 600 13px var(--text); cursor: pointer; }
+
 </style>
 </head>
 <body>
@@ -2106,6 +2116,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     share: '<path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
     nav: '<path d="M3 11l18-8-8 18-2-8-8-2z"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -3114,14 +3125,24 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
 
   // ---------- add a memory from the phone (online: the encrypted inbox, app/unlock.js) ----------
-  const draft = { files: [], people: [], urls: [], entry: "" };
+  const draft = { files: [], people: [], urls: [], entry: "", pos: null, posOff: false, posState: "" };
+  // Where the phone is now, for a new memory's place: asked on this device only, sent inside the encrypted item.
+  function metresApart(a, b) {
+    const R = 6371000, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]);
+    return 2 * R * Math.asin(Math.sqrt(Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2));
+  }
+  function nearestKnown(c) {
+    let best = null;
+    E.forEach(e => { if (e.coords && e.location) { const d = metresApart(c, e.coords); if (d <= 200 && (!best || d < best.d)) best = { name: e.location, d }; } });
+    return best;
+  }
   function viewNew(params) {
     const I = window.MEM_INBOX;
     const target = entryById.get((params && params.get("entry")) || "") || null;  // adding photos to this entry
     if (window.MEM_ADD) { location.replace(target ? "#/add?entry=" + enc(target.id) : "#/add"); return; }
     if (draft.entry !== (target ? target.id : "")) {  // a different page: start empty
       draft.urls.forEach(u => URL.revokeObjectURL(u));
-      Object.assign(draft, { files: [], people: [], urls: [], entry: target ? target.id : "" });
+      Object.assign(draft, { files: [], people: [], urls: [], entry: target ? target.id : "", pos: null, posOff: false, posState: "" });
     }
     const head = target
       ? `<a class="back" href="#/memory/${enc(target.id)}">${icon("back", 14)} ${esc(target.title)}</a>
@@ -3147,15 +3168,18 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const chipsHtml = () => known.slice(0, 10).map(p => `<button type="button" class="fchip" data-who="${esc(p.name)}" aria-pressed="${draft.people.includes(p.name)}">${esc(p.name)}</button>`).join("")
       + draft.people.filter(n => !known.slice(0, 10).some(p => p.name === n)).map(n => `<button type="button" class="fchip" data-who="${esc(n)}" aria-pressed="true">${esc(n)}</button>`).join("");
     $view.innerHTML = head + `<form class="box newform" autocomplete="off">
-        <label class="pickbox"><input type="file" name="photos" multiple accept="image/*">${icon("image", 22)}<b>Add photos</b>
-          <small>From your library, or take one now. You can pick several.</small></label>
+        <div class="pickrow"><label class="pickbox cam"><input type="file" name="camera" accept="image/*" capture="environment">${icon("camera", 22)}<b>Take a photo</b>
+          <small>Opens the camera</small></label>
+          <label class="pickbox"><input type="file" name="photos" multiple accept="image/*">${icon("image", 22)}<b>Choose photos</b>
+          <small>From your library</small></label></div>
         <div class="picked">${thumbs()}</div>
         ${target ? `<label class="nf">Anything to add? <small>(optional, added under “What happened”)</small><textarea name="text" rows="3" placeholder="In your words"></textarea></label>` : `
         <label class="nf">What happened <textarea name="text" rows="5" placeholder="In your words"></textarea></label>
         <label class="nf">Title <input name="title" placeholder="A few words (optional)"></label>
         <div class="nf2"><label class="nf">Date <input type="date" name="date"></label><label class="nf">Time <input type="time" name="time"></label></div>
-        <p class="nfh">Leave them empty to take them from the photos, or the day you send it. An iPhone often leaves the date and place out of photos picked here, so type them if they matter.</p>
+        <p class="nfh">Leave them empty to take them from the photos, or the day you send it. An iPhone often leaves the date out of photos picked here, so type it if it matters.</p>
         <label class="nf">Place <input name="location" list="nf-places" placeholder="Name of the place"></label>
+        <div class="nfpos" aria-live="polite"></div>
         <datalist id="nf-places">${places.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
         <div class="nf"><span>Who was there</span><div class="chips nfwho">${chipsHtml()}</div>
           <input name="who" list="nf-people" placeholder="Someone else (Enter)"><datalist id="nf-people">${P.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist></div>`}
@@ -3165,18 +3189,51 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
           you check it there (faces, place, photo details) and save it.</p>
       </form>
       <p class="nfwait muted small"></p>`;
-    const form = $view.querySelector("form"), msg = $view.querySelector(".nfmsg");
+    const form = $view.querySelector("form"), msg = $view.querySelector(".nfmsg"), $pos = $view.querySelector(".nfpos");
+    // The memory's place: where the phone is now, unless you say otherwise.
+    const showPos = () => {
+      if (!$pos) return;
+      const p = draft.pos, st = draft.posState;
+      if (draft.posOff) { $pos.innerHTML = `<span>Not using where you are.</span><button type="button" class="linkbtn" data-pos="on">Use where I am</button>`; return; }
+      if (p) {
+        const near = nearestKnown([p.lat, p.lon]);
+        if (near && form.location && !form.location.value && !draft.posTyped) { form.location.value = near.name; draft.autoPlace = near.name; }
+        $pos.innerHTML = `<span>${icon("pin", 14)} Where you are now: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${p.acc ? ` (±${Math.round(p.acc)} m)` : ""}${
+          near ? `, ${Math.round(near.d)} m from ${esc(near.name.split(",")[0])}` : ""}.</span><button type="button" class="linkbtn" data-pos="off">Don't use it</button>`;
+        return;
+      }
+      $pos.innerHTML = st === "asking" ? `<span>${icon("pin", 14)} Finding where you are…</span>`
+        : st === "denied" ? `<span>Location is off for this page, so no position is added. Type the place, or allow Location for this site (iPhone: Settings, Apps, Safari, Location).</span><button type="button" class="linkbtn" data-pos="on">Try again</button>`
+        : st === "failed" ? `<span>Could not find where you are. Type the place.</span><button type="button" class="linkbtn" data-pos="on">Try again</button>`
+        : st === "none" ? `<span>This browser can't give a position. Type the place.</span>` : "";
+    };
+    const askPos = () => {
+      if (!navigator.geolocation) { draft.posState = "none"; return showPos(); }
+      draft.posState = "asking"; showPos();
+      navigator.geolocation.getCurrentPosition(
+        g => { draft.pos = { lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy }; draft.posState = "ok"; showPos(); },
+        err => { draft.posState = err && err.code === 1 ? "denied" : "failed"; showPos(); },
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    };
+    if ($pos) { if (!draft.pos && !draft.posOff) askPos(); else showPos(); }
+    if (form.location) form.location.addEventListener("input", () => { draft.posTyped = true; });
     const redraw = () => { $view.querySelector(".picked").innerHTML = thumbs(); const w = $view.querySelector(".nfwho"); if (w) w.innerHTML = chipsHtml(); };
     const waiting = () => I.waiting().then(n => { const el = $view.querySelector(".nfwait");
       if (el && n !== null) el.textContent = n ? `${plural(n, "memory")} waiting for your computer.` : "Nothing waiting for your computer."; }).catch(() => {});
     waiting();
-    form.photos.addEventListener("change", () => {
-      [...form.photos.files].forEach(f => { draft.files.push(f); draft.urls.push(URL.createObjectURL(f)); });
-      form.photos.value = ""; redraw();
-    });
+    [form.photos, form.camera].forEach(input => input.addEventListener("change", () => {
+      [...input.files].forEach(f => { draft.files.push(f); draft.urls.push(URL.createObjectURL(f)); });
+      input.value = ""; redraw();
+    }));
     form.addEventListener("click", ev => {
       const b = ev.target.closest("button"); if (!b) return;
       if (b.dataset.unpick !== undefined) { const i = +b.dataset.unpick; URL.revokeObjectURL(draft.urls[i]); draft.files.splice(i, 1); draft.urls.splice(i, 1); redraw(); }
+      if (b.dataset.pos === "off") {  // a place name filled in from the position goes too
+        draft.posOff = true;
+        if (form.location && !draft.posTyped && draft.autoPlace && form.location.value === draft.autoPlace) form.location.value = "";
+        showPos();
+      }
+      if (b.dataset.pos === "on") { draft.posOff = false; if (draft.pos) showPos(); else askPos(); }
       if (b.dataset.who !== undefined) { const n = b.dataset.who, i = draft.people.indexOf(n); if (i < 0) draft.people.push(n); else draft.people.splice(i, 1); redraw(); }
     });
     if (form.who) form.who.addEventListener("keydown", ev => {
@@ -3195,11 +3252,12 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       try {
         const fields = target ? { entry: target.id, title: "", date: "", time: "", location: "", people: [], text }
           : { title: form.title.value.trim(), date: form.date.value, time: form.time.value,
-              location: form.location.value.trim(), people: draft.people.slice(), text };
+              location: form.location.value.trim(), people: draft.people.slice(), text,
+              coords: draft.pos && !draft.posOff ? `${draft.pos.lat.toFixed(5)}, ${draft.pos.lon.toFixed(5)}` : "" };
         const r = await I.send(fields,
           draft.files, (n, total) => { msg.textContent = n < total ? `Encrypting and sending photo ${n + 1} of ${total}…` : "Sending your words…"; });
         draft.urls.forEach(u => URL.revokeObjectURL(u));
-        draft.files = []; draft.urls = []; draft.people = [];
+        draft.files = []; draft.urls = []; draft.people = []; draft.posTyped = false;
         const what = r.photos ? plural(r.photos, "photo") + (text ? " and your words are" : (r.photos === 1 ? " is" : " are")) : "Your words are";
         $view.innerHTML = head + `<section class="box sent"><span class="kicon big">${icon("arrow", 22)}</span><h2>Sent to your computer</h2>
           <p>${what} waiting, encrypted, in your private storage. Next time MEM's Add tab opens on your computer, it picks them up${
