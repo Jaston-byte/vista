@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-kt+ShMQK2hschH/6yn9Ipezj+gAKYxqwxIgOnKQSTk8=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-+C7XXVEP0C8qhWN+Ik7DiY9p10T2sImG1Y+rqE7EElw='; style-src 'unsafe-inline'; img-src blob: data: https://*.basemaps.cartocdn.com https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-kt+ShMQK2hschH/6yn9Ipezj+gAKYxqwxIgOnKQSTk8=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-dKbJKYpff3J4OUotV3i35UaEiWSvmumbZsZFS/mVPvk='; style-src 'unsafe-inline'; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1530,27 +1530,27 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     miniMap(e);
   }
 
-  // Map backgrounds. "Map" is CARTO's street map; "Satellite" is Esri World Imagery (public tiles, no key) with
-  // CARTO's place names on top. Tiles are fetched from the provider for the area on screen, so whichever is
-  // chosen sees which area is being looked at (not the journal). The choice is remembered in this browser.
-  const CARTO = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  // Map backgrounds, all from Esri's public tiles (server.arcgisonline.com, no key or account): "Satellite" is
+  // World Imagery with road and place names on top, "Map" is World Street Map. Tiles are fetched for the area on
+  // screen, so Esri sees which area is being looked at (not the journal). The choice is remembered in this browser.
+  // (CARTO, used before, has watermarked every tile "API KEY REQUIRED" since late August 2026.)
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+  const esri = (path, extra) => L.tileLayer(ESRI + path + "/MapServer/tile/{z}/{y}/{x}",
+    Object.assign({ maxZoom: 19, maxNativeZoom: 18 }, extra || {}));
   const BASES = {
-    Map: () => L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-      { subdomains: "abcd", maxZoom: 19, attribution: CARTO }),
     Satellite: () => L.layerGroup([
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        maxZoom: 19, maxNativeZoom: 18,
-        attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community' }),
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png",
-        { subdomains: "abcd", maxZoom: 19, attribution: CARTO }),
+      esri("World_Imagery", { attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community' }),
+      esri("Reference/World_Transportation"),
+      esri("Reference/World_Boundaries_and_Places", { attribution: "Labels &copy; Esri" }),
     ]),
+    Map: () => esri("World_Street_Map", { attribution: 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community' }),
   };
   function addBase(m, small) {
-    let pick = "Map";
-    try { pick = localStorage.getItem("mem-map-base") || "Map"; } catch (_) { /* storage off */ }
+    let pick = "Satellite";
+    try { pick = localStorage.getItem("mem-map-base") || "Satellite"; } catch (_) { /* storage off */ }
     const layers = {};
     Object.keys(BASES).forEach(k => { layers[k] = BASES[k](); });
-    (layers[pick] || layers.Map).addTo(m);
+    (layers[pick] || layers.Satellite).addTo(m);
     L.control.layers(layers, null, { position: "topright", collapsed: !!small }).addTo(m);
     m.on("baselayerchange", ev => { try { localStorage.setItem("mem-map-base", ev.name); } catch (_) { /* storage off */ } });
   }
