@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-UupzbkZXhwBRSVju21tMWFqcDQ+uqdB3q7zI8nrTMGE='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-FfHdc2Rb6k9f9Wvv005KJmXSQPizW49pn0lAX857tH8='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1056,7 +1056,7 @@ a.chip:hover, a.pchip:hover { border-color: var(--blue); color: var(--ink); }
 .day b { display: block; font: 600 28px/1 var(--display); }
 .day span { display: block; margin-top: 4px; font-size: 12px; color: var(--faint); }
 .cards { display: grid; gap: 12px; }
-.timeline.grid .cards, .related .cards, .box .cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.timeline.grid .cards, .related .cards, .box .cards { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .card { display: flex; flex-direction: column; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
   padding: 20px var(--pad); transition: box-shadow .15s, transform .15s; }
 .card:hover { box-shadow: var(--lift); transform: translateY(-1px); }
@@ -1086,8 +1086,8 @@ a.chip:hover, a.pchip:hover { border-color: var(--blue); color: var(--ink); }
 .mh-add { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .mh-add .btn { min-width: 180px; }
 .fact small { color: var(--faint); font-size: 13px; margin-left: 6px; white-space: nowrap; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 16px; }
-.gallery.big { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); margin: 0; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px; margin: 0 0 16px; }
+.gallery.big { grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); margin: 0; }
 .gallery button { padding: 0; border: 0; border-radius: var(--r-s); overflow: hidden; cursor: zoom-in; aspect-ratio: 4 / 3; background: var(--soft); }
 .gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 .gallery button:hover img { transform: scale(1.04); }
@@ -1222,7 +1222,7 @@ svg.filtered .node.off { opacity: .2; }
 .latest:hover { background: var(--soft2); }
 .dd { flex: none; width: 34px; text-align: center; } .dd b { display: block; font: 600 18px/1 var(--display); } .dd small { font-size: 11px; color: var(--faint); }
 .latest .lt { flex: 1; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
 .pcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; display: flex; gap: 16px; align-items: center; }
 .pcard:hover { box-shadow: var(--lift); }
 .pcard .n { font: 600 17px var(--display); } .pcard .r { font-size: 13px; color: var(--faint); }
@@ -1260,7 +1260,7 @@ svg.filtered .node.off { opacity: .2; }
 .often { display: flex; flex-wrap: wrap; gap: 8px; }
 .often a { display: flex; align-items: center; gap: 8px; background: var(--soft); padding: 4px 12px 4px 4px; border-radius: 999px; font-size: 14px; }
 .often small { color: var(--faint); }
-.words .wpane[data-p=words] { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(200px, 1fr); gap: 24px; }
+.words .wpane[data-p=words] { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(min(200px, 100%), 1fr); gap: 24px; }
 .words .wpane[hidden] { display: none; }
 .cloud { background: var(--soft); border-radius: var(--r-s); padding: 18px 20px; line-height: 1.35; font-family: var(--display); color: var(--muted); }
 .cloud .w { display: inline-block; margin: 0 10px 4px 0; font-weight: 500; } .cloud .w.hi { color: var(--ink); font-weight: 600; }
@@ -1278,7 +1278,7 @@ svg.filtered .node.off { opacity: .2; }
 /* export of one person */
 .xhead .ph-n h1 { font-size: 34px; margin: 4px 0; }
 .xnote { font-size: 13px; color: var(--faint); margin: -6px 0 18px; }
-.xgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.xgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
 .xgrid .tiles .stat span { white-space: nowrap; }
 .xsub { margin-top: 18px; }
 .xgrid .pchip { white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; }
@@ -1306,7 +1306,7 @@ svg.filtered .node.off { opacity: .2; }
 .pickbox b { color: var(--ink); font-size: 16px; } .pickbox small { color: var(--faint); }
 .pickbox input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .pickbox:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
-.picked { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.picked { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(88px, 100%), 1fr)); gap: 8px; }
 .picked:empty { display: none; }
 .pk { position: relative; aspect-ratio: 1; border-radius: 10px; background: var(--soft) center / cover no-repeat; }
 .pk button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer;
@@ -1575,6 +1575,23 @@ a.srow:hover { color: var(--blue); }
 .nfpos:empty { display: none; }
 .nfpos svg { vertical-align: -2px; color: var(--blue); }
 .linkbtn { padding: 0; border: 0; background: none; color: var(--blue); font: 600 13px var(--text); cursor: pointer; }
+
+/* Small bar charts (year at a glance, time together, the map's months): bars sized in % of a fixed box, never past it. */
+.glance .bars, .mbars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; overflow: hidden; max-width: 100%; }
+.glance .bars i, .mbars i { display: block; min-width: 0; max-height: 100%; }
+.sp-bars i { max-height: 32px; }
+.ppanel, .ppanel > *, .words, .wpane { min-width: 0; max-width: 100%; }
+.ppanel .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ppanel .tiles .stat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Phones: the floating "Add memory" button never covers the end of a page. */
+@media (max-width: 720px) {
+  main { padding-bottom: 96px; }
+}
+.seg button { white-space: nowrap; }
+.box-h { flex-wrap: wrap; row-gap: 10px; }
+.box-h h3 small { white-space: nowrap; }
+.fsec .pchip, .ppanel .pchip { white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; }
 
 </style>
 </head>
@@ -2214,7 +2231,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       if (d && d.getFullYear() === yr) counts[Math.min(52, Math.floor((d - new Date(yr, 0, 1)) / 6048e5))]++;
     });
     const last = counts.reduce((a, c, i) => (c ? i : a), -1), max = Math.max(1, ...counts);
-    const bars = counts.map((c, i) => `<i class="${c ? (i === last ? "on" : "has") : ""}" style="height:${c ? Math.round(10 + 22 * c / max) : 3}px"${
+    const bars = counts.map((c, i) => `<i class="${c ? (i === last ? "on" : "has") : ""}" style="height:${c ? Math.round(100 * (10 + 22 * c / max) / 32) : 10}%"${
       c ? ` title="${c} ${words(c, "memory")}"` : ""}></i>`).join("");
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     return `<section class="glance" aria-label="Year at a glance"><div class="gh"><b>${yr}</b><span>1 bar = 1 week</span></div>
@@ -2862,7 +2879,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       c.push(list.filter(e => { const d = parseDate(e.date); return d && d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }).length);
     }
     const top = Math.max(1, ...c);
-    return `<div class="mbars" aria-hidden="true">${c.map((x, k) => `<i class="${x ? (k === n - 1 ? "on" : "has") : ""}" style="height:${x ? Math.round(8 + 40 * x / top) : 4}px"></i>`).join("")}</div>`;
+    return `<div class="mbars" aria-hidden="true">${c.map((x, k) => `<i class="${x ? (k === n - 1 ? "on" : "has") : ""}" style="height:${x ? Math.round(100 * (8 + 40 * x / top) / 48) : 8}%"></i>`).join("")}</div>`;
   }
 
   function viewPeople() {
@@ -3426,7 +3443,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const tab = { memory: "memories", person: "people", project: "projects" }[parts[0]] || parts[0] || "memories";
     document.querySelectorAll(".top .me").forEach(a => a.classList.toggle("on", tab === "account"));
     const $new = document.querySelector(".top .newbtn");
-    if ($new) { $new.hidden = !(window.MEM_ADD || window.MEM_INBOX) || ["new", "add", "memory"].includes(parts[0]);  // a memory has its own Add photos
+    if ($new) { $new.hidden = !(window.MEM_ADD || window.MEM_INBOX) || ["new", "add", "memory", "map"].includes(parts[0]) || parts[2] === "export";  // a memory has its own Add photos
       $new.setAttribute("href", window.MEM_ADD ? "#/add" : "#/new"); }
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const extra = (window.MEM_VIEWS || {})[parts[0]];  // e.g. the Add tab, served by add.py only
