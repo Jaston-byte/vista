@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-B+F+EWbbEljjWUFTXuF/t+xnadSuXP932rQXSnEVEGw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-3nIFtBmVJld7l49gwhLxh309raLgI+Dt17Jxi93Ppow='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-B+F+EWbbEljjWUFTXuF/t+xnadSuXP932rQXSnEVEGw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-QjiOBaDP2BtJUuxalzsQJ0+LINos+PaB6Nr7aeMKYho='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2532,8 +2532,12 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   // screen, so Esri sees which area is being looked at (not the journal). The choice is remembered in this browser.
   // (CARTO, used before, has watermarked every tile "API KEY REQUIRED" since late August 2026.)
   const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
-  const esri = (path, extra) => L.tileLayer(ESRI + path + "/MapServer/tile/{z}/{y}/{x}",
-    Object.assign({ maxZoom: 19, maxNativeZoom: 18 }, extra || {}));
+  // native: the deepest zoom where Esri has real tiles for that layer. Past it Esri sends a grey "Map data not yet
+  // available" tile, so Leaflet stops asking there and enlarges the last real ones (checked over Paris, 2026-12-17:
+  // the grey canvas ends at 16 everywhere; streets and imagery reach 19 in Paris but only 17 in rural Morocco and the
+  // Australian outback, so they stop at 17). Zooming goes two levels further (tiles shown up to 4x), not into a blur.
+  const esri = (path, native, extra) => L.tileLayer(ESRI + path + "/MapServer/tile/{z}/{y}/{x}",
+    Object.assign({ maxZoom: Math.min(19, native + 2), maxNativeZoom: native }, extra || {}));
   // "Simple" (the default) is Esri's grey canvas, light or dark with the app's theme, so the map reads like the page.
   const darkTheme = () => document.documentElement.dataset.theme === "dark"
     || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
@@ -2541,16 +2545,16 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     Simple: () => {
       const tone = darkTheme() ? "Dark" : "Light";
       return L.layerGroup([
-        esri(`Canvas/World_${tone}_Gray_Base`, { attribution: 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors' }),
-        esri(`Canvas/World_${tone}_Gray_Reference`),
+        esri(`Canvas/World_${tone}_Gray_Base`, 16, { attribution: 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors' }),
+        esri(`Canvas/World_${tone}_Gray_Reference`, 16),
       ]);
     },
     Satellite: () => L.layerGroup([
-      esri("World_Imagery", { attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community' }),
-      esri("Reference/World_Transportation"),
-      esri("Reference/World_Boundaries_and_Places", { attribution: "Labels &copy; Esri" }),
+      esri("World_Imagery", 17, { attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community' }),
+      esri("Reference/World_Transportation", 17),
+      esri("Reference/World_Boundaries_and_Places", 16, { attribution: "Labels &copy; Esri" }),
     ]),
-    Map: () => esri("World_Street_Map", { attribution: 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community' }),
+    Map: () => esri("World_Street_Map", 17, { attribution: 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community' }),
   };
   // The Map / Satellite switch, drawn like the rest of the page (Leaflet's own control needs an image).
   function addBase(m, small) {
