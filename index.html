@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-B+F+EWbbEljjWUFTXuF/t+xnadSuXP932rQXSnEVEGw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-QjiOBaDP2BtJUuxalzsQJ0+LINos+PaB6Nr7aeMKYho='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-YQL0TQVh7lpaZ+5UXVjt5h88pbB7tuYnvL/cjdCsbPI=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-2/GkYBuL/BTuTbCCCrh3WxmqKt7+4JxNWmrdKQ3pbh0='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1603,6 +1603,13 @@ a.srow:hover { color: var(--blue); }
 .pk .pkx.no { background: rgba(180, 83, 9, .85); }
 .nfgps { font-size: 13px; color: var(--muted); margin: 0; }
 
+/* Quick memory */
+.quick { display: grid; gap: 12px; }
+.qvideo { width: 100%; max-height: 52vh; border-radius: 14px; background: #000; object-fit: cover; }
+.qthumbs { display: flex; gap: 8px; } .qthumbs .pk { width: 64px; height: 64px; }
+.qmsg { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.qbtns { display: grid; gap: 10px; } .qbtns .btn { min-height: 54px; font-size: 16px; justify-content: center; }
+
 </style>
 </head>
 <body>
@@ -1939,7 +1946,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
   const localNow = () => { const d = new Date(), z = n => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
-  async function sendToInbox(fields, files, progress, infos) {
+  async function sendToInbox(fields, files, progress, infos, audio) {
     if (!keyring || !keyring.inbox) throw new Error("Sign in again once on this device to send memories from it.");
     // An iPhone can hand over an empty file for a photo still in iCloud: say so before sending anything.
     const tiny = files.findIndex(f => f.size < 2048);
@@ -1964,6 +1971,12 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     }
     if (progress) progress(files.length, files.length);
     const item = Object.assign({ v: 1, id, sent: localNow(), photos }, fields);
+    if (audio && audio.file && audio.file.size) {  // Quick memory: the spoken sentence, sealed like a photo
+      const data = new Uint8Array(await audio.file.arrayBuffer());
+      const apath = `inbox/${id}-${files.length}.bin`;
+      await upload(apath, await sealInbox(pub, apath, data));
+      item.audio = { n: files.length, name: audio.file.name || "voice.m4a", type: audio.file.type || "", size: data.length, seconds: audio.seconds || 0 };
+    }
     const path = `inbox/${id}-item.bin`;  // last: the computer takes an item only once this is there
     await upload(path, await sealInbox(pub, path, te.encode(JSON.stringify(item))));
     return { id, photos: photos.length };
@@ -3386,6 +3399,113 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     });
   }
 
+  // ---------- Quick memory: one tap, 2-3 photos and a spoken sentence (the computer fills in the rest) ----------
+  // The phone records the sound while the camera is open and takes up to three photos; it sends them with the
+  // time and where it is, and nothing else. The computer writes the words from the recording, names the place,
+  // counts and (when it clearly knows them) names the people, and links the memories around it (quick.py).
+  const quick = { stream: null, rec: null, chunks: [], photos: [], t0: 0, pos: null, state: "idle", timer: 0, mime: "" };
+  function quickStop(release) {
+    clearInterval(quick.timer);
+    try { if (quick.rec && quick.rec.state !== "inactive") quick.rec.stop(); } catch (_) { /* already stopped */ }
+    if (release && quick.stream) quick.stream.getTracks().forEach(t => t.stop());
+    if (release) quick.stream = null;
+  }
+  function viewQuick() {
+    const I = window.MEM_INBOX;
+    if (window.MEM_ADD) { location.replace("#/add"); return; }
+    const head = `<a class="back" href="#/memories">${icon("back", 14)} Memories</a>
+      <div class="hero"><div><p class="eyebrow">One tap</p><h1>Quick memory</h1></div></div>`;
+    if (!I || !I.ready) {
+      $view.innerHTML = head + `<div class="empty"><h3>Sign in on your phone first</h3><p>Open MEM online on your phone, sign in with
+        "Keep me signed in", then come back to Quick memory.</p></div>`;
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      $view.innerHTML = head + `<div class="empty"><h3>This browser can't record</h3><p>Use <a href="#/new">Add memory</a> instead.</p></div>`;
+      return;
+    }
+    quickStop(true); quick.photos.forEach(p => URL.revokeObjectURL(p.url));
+    Object.assign(quick, { chunks: [], photos: [], pos: null, state: "idle" });
+    $view.innerHTML = head + `<section class="box quick">
+        <video class="qvideo" playsinline muted autoplay hidden></video>
+        <div class="qthumbs"></div>
+        <p class="qmsg" aria-live="polite">Tap once. Say what's going on in a sentence if you like. MEM works out the rest: the place, the time of day,
+          who's there when it knows them, and the memories around it.</p>
+        <div class="qbtns"><button type="button" class="btn primary qgo">${icon("camera", 18)} Record a memory</button>
+          <button type="button" class="btn qsnap" hidden>Another photo</button>
+          <button type="button" class="btn primary qdone" hidden>${icon("arrow", 16)} Done, send</button></div>
+        <p class="nfh"><a href="#/new">Prefer to type, or pick photos from your library? Add memory</a></p>
+        <p class="nfh">The camera and microphone stay on this page only. Photos and the recording are encrypted here before they leave;
+          your computer turns them into a memory the next time MEM syncs.</p></section>`;
+    const $v = $view.querySelector(".qvideo"), $m = $view.querySelector(".qmsg"), $t = $view.querySelector(".qthumbs");
+    const $go = $view.querySelector(".qgo"), $snap = $view.querySelector(".qsnap"), $done = $view.querySelector(".qdone");
+    const thumbs = () => { $t.innerHTML = quick.photos.map(p => `<span class="pk" style="background-image:url('${p.url}')"></span>`).join("");
+      $snap.hidden = quick.state !== "live" || quick.photos.length >= 3; };
+    const snap = () => new Promise(res => {
+      if (quick.photos.length >= 3 || !$v.videoWidth) return res();
+      const c = document.createElement("canvas"), k = Math.min(1, 1600 / Math.max($v.videoWidth, $v.videoHeight));
+      c.width = Math.round($v.videoWidth * k); c.height = Math.round($v.videoHeight * k);
+      c.getContext("2d").drawImage($v, 0, 0, c.width, c.height);
+      c.toBlob(b => { if (b) quick.photos.push({ blob: b, url: URL.createObjectURL(b), picked: phoneNow() }); thumbs(); res(); }, "image/jpeg", 0.9);
+    });
+    $go.addEventListener("click", async () => {
+      $go.disabled = true; $m.textContent = "Opening the camera and microphone…";
+      try {
+        quick.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: true });
+      } catch (e) {
+        $go.disabled = false;
+        $m.textContent = "The camera or microphone is off for this page, so nothing was recorded. Allow them for this site, or use Add memory.";
+        return;
+      }
+      $v.srcObject = quick.stream; $v.hidden = false;
+      quick.mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+      try {
+        quick.rec = new MediaRecorder(new MediaStream(quick.stream.getAudioTracks()), quick.mime ? { mimeType: quick.mime } : undefined);
+        quick.rec.ondataavailable = ev => { if (ev.data && ev.data.size) quick.chunks.push(ev.data); };
+        quick.rec.start(1000);
+      } catch (e) { quick.rec = null; }
+      quick.t0 = Date.now(); quick.state = "live";
+      if (navigator.geolocation) navigator.geolocation.getCurrentPosition(
+        g => { quick.pos = { lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy, at: phoneNow() }; },
+        () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      $go.hidden = true; $done.hidden = false;
+      quick.timer = setInterval(() => { $m.textContent = `Recording ${Math.round((Date.now() - quick.t0) / 1000)} s. Say what's going on. Tap "Another photo" for up to three, then Done.`; }, 500);
+      setTimeout(async () => { await snap(); thumbs(); }, 1200);  // the first photo, once the camera has focused
+      thumbs();
+    });
+    $snap.addEventListener("click", () => snap());
+    $done.addEventListener("click", async () => {
+      $done.disabled = true; $snap.hidden = true;
+      if (!quick.photos.length) await snap();
+      const seconds = (Date.now() - quick.t0) / 1000;
+      const stopped = new Promise(res => { if (!quick.rec || quick.rec.state === "inactive") return res(); quick.rec.addEventListener("stop", res, { once: true }); });
+      quickStop(false); await stopped; quickStop(true);
+      $v.hidden = true;
+      if (!quick.photos.length) { $m.textContent = "No photo was taken. Nothing was sent."; $done.disabled = false; return; }
+      const stamp = phoneNow().replace(/[-:]/g, "").replace("T", "-");
+      const files = quick.photos.map((p, i) => new File([p.blob], `quick-${stamp}-${i + 1}.jpg`, { type: "image/jpeg" }));
+      const infos = quick.photos.map(p => ({ via: "camera", picked: p.picked, exif: { read: false, taken: "", offset: "", gps: "", camera: "" } }));
+      const ext = /mp4/.test(quick.mime) ? "m4a" : /ogg/.test(quick.mime) ? "ogg" : "webm";
+      const audio = quick.chunks.length ? { file: new File(quick.chunks, `quick-${stamp}.${ext}`, { type: quick.mime || "audio/webm" }), seconds } : null;
+      const pos = quick.pos;
+      try {
+        await I.send({ quick: true, title: "", date: "", time: "", location: "", text: "",
+                       coords: pos ? `${pos.lat.toFixed(6)}, ${pos.lon.toFixed(6)}` : "", accuracy: pos ? pos.acc : null,
+                       fix_at: pos ? pos.at : "", tz: phoneTz(), device: phoneDevice(), people: [] }, files,
+          (n, total) => { $m.textContent = n < total ? `Encrypting and sending photo ${n + 1} of ${total}…` : "Sending the recording…"; }, infos, audio);
+        quick.photos.forEach(p => URL.revokeObjectURL(p.url)); quick.photos = [];
+        $view.innerHTML = head + `<section class="box sent"><span class="kicon big">${icon("arrow", 22)}</span><h2>Sent</h2>
+          <p>${plural(files.length, "photo")}${audio ? " and your voice" : ""} are waiting, encrypted. Your computer files it as a memory
+            next time MEM syncs: place, time of day, who's there, and the memories around it.</p>
+          <div class="btns"><a class="btn primary" href="#/quick" data-again>Another quick memory</a><a class="btn" href="#/memories">Back to memories</a></div></section>`;
+        $view.querySelector("[data-again]").addEventListener("click", e => { e.preventDefault(); render(); });
+      } catch (e) {
+        $m.textContent = (e.message || String(e)) + " Your photos are still here: tap Done, send to try again.";
+        $done.disabled = false; $done.hidden = false;
+      }
+    });
+  }
+
   function projectsOf(list) {
     const c = new Map();
     list.forEach(e => e.projects.concat(e.mentions.projects).forEach(n => c.set(n, (c.get(n) || 0) + 1)));
@@ -3541,8 +3661,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const tab = { memory: "memories", person: "people", project: "projects" }[parts[0]] || parts[0] || "memories";
     document.querySelectorAll(".top .me").forEach(a => a.classList.toggle("on", tab === "account"));
     const $new = document.querySelector(".top .newbtn");
-    if ($new) { $new.hidden = !(window.MEM_ADD || window.MEM_INBOX) || ["new", "add", "memory", "map"].includes(parts[0]) || parts[2] === "export";  // a memory has its own Add photos
-      $new.setAttribute("href", window.MEM_ADD ? "#/add" : "#/new"); }
+    if ($new) { $new.hidden = !(window.MEM_ADD || window.MEM_INBOX) || ["new", "quick", "add", "memory", "map"].includes(parts[0]) || parts[2] === "export";  // a memory has its own Add photos
+      $new.setAttribute("href", window.MEM_ADD ? "#/add" : "#/quick"); }
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const extra = (window.MEM_VIEWS || {})[parts[0]];  // e.g. the Add tab, served by add.py only
     if (extra) extra($view, params, { esc, enc, fmtDate });
@@ -3555,6 +3675,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     else if (parts[0] === "project") viewProject(parts[1]);
     else if (parts[0] === "account") viewAccount();
     else if (parts[0] === "new") viewNew(params);
+    else if (parts[0] === "quick") viewQuick();
     else viewMemories(params);
     $view.querySelectorAll("[data-clear]").forEach(a => a.addEventListener("click", () => { query = ""; $search.value = ""; }));
     if (!/^(memories)?$/.test(parts[0])) window.scrollTo(0, 0);
