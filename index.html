@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-ZuJ+rqRzBdDt3C/7a80KlTxQj7MwqLY1F5UUFbwEgd4=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-FfHdc2Rb6k9f9Wvv005KJmXSQPizW49pn0lAX857tH8='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-B+F+EWbbEljjWUFTXuF/t+xnadSuXP932rQXSnEVEGw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-4qml3YZUgxfsfMGBop9Dz0DPoDt85XII4anqHW0AmH8='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1592,6 +1592,14 @@ a.srow:hover { color: var(--blue); }
 .box-h { flex-wrap: wrap; row-gap: 10px; }
 .box-h h3 small { white-space: nowrap; }
 .fsec .pchip, .ppanel .pchip { white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; }
+/* Tags made on the computer (tagger.py): dashed, so they read apart from the owner's own */
+.chip.auto { border-style: dashed; }
+.mm-sec h4.sub { margin-top: 14px; }
+/* Add memory on the phone: what each photo kept (the GPS check) */
+.pk .pkx { position: absolute; left: 4px; bottom: 4px; right: 4px; font: 600 10px/1.3 var(--text); color: #fff;
+  background: rgba(0, 0, 0, .55); border-radius: 6px; padding: 2px 5px; text-align: center; }
+.pk .pkx.no { background: rgba(180, 83, 9, .85); }
+.nfgps { font-size: 13px; color: var(--muted); margin: 0; }
 
 </style>
 </head>
@@ -1929,7 +1937,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
   const localNow = () => { const d = new Date(), z = n => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
-  async function sendToInbox(fields, files, progress) {
+  async function sendToInbox(fields, files, progress, infos) {
     if (!keyring || !keyring.inbox) throw new Error("Sign in again once on this device to send memories from it.");
     // An iPhone can hand over an empty file for a photo still in iCloud: say so before sending anything.
     const tiny = files.findIndex(f => f.size < 2048);
@@ -1948,7 +1956,9 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       // iPhone Safari names every photo from the library "image.jpg": give each its own name.
       const ext = ((/\.([a-z0-9]{2,5})$/i.exec(f.name || "") || [])[1] || (/heic|heif/i.test(f.type) ? "heic" : /png/i.test(f.type) ? "png" : "jpg")).toLowerCase();
       const name = !f.name || /^image\.[a-z0-9]+$/i.test(f.name) ? `phone-${stamp}-${n + 1}.${ext}` : f.name;
-      photos.push({ n, name, type: f.type || "", size: data.length });
+      // What the phone read from it (EXIF date, GPS, camera) and whether it came from the camera or the library.
+      const info = (infos && infos[n]) || {};
+      photos.push({ n, name, type: f.type || "", size: data.length, via: info.via || "", picked: info.picked || "", exif: info.exif || null });
     }
     if (progress) progress(files.length, files.length);
     const item = Object.assign({ v: 1, id, sent: localNow(), photos }, fields);
@@ -2276,10 +2286,13 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   const hayOf = new Map();
   function matches(e, q) {
     if (!hayOf.has(e)) hayOf.set(e, fold([e.title, e.location, e.kind, e.summary, textOf(e.html), e.date, e.time, e.source]
-      .concat(e.people, e.tags, e.projects, e.mentions.people, e.mentions.projects).join(" ")));
+      .concat(e.people, e.tags, e.auto || [], e.projects, e.mentions.people, e.mentions.projects).join(" ")));
     const hay = hayOf.get(e);
     return fold(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
+
+  // Tags: the owner's own (tags) and the ones made on the computer when it was saved (auto, tagger.py).
+  const hasTag = (e, t) => e.tags.includes(t) || (e.auto || []).includes(t);
 
   // ---------- views ----------
   function viewMemories(params) {
@@ -2287,7 +2300,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     let label = "";
     const f = { tag: params.get("tag"), person: params.get("person"), place: params.get("place"), kind: params.get("kind"),
                 project: params.get("project") };
-    if (f.tag) { list = list.filter(e => e.tags.includes(f.tag)); label = "tagged " + f.tag; }
+    if (f.tag) { list = list.filter(e => hasTag(e, f.tag)); label = "tagged " + f.tag; }
     if (f.person) { list = list.filter(e => e.people.includes(f.person)); label = "with " + f.person; }
     if (f.place) { list = list.filter(e => e.location === f.place); label = "at " + f.place; }
     if (f.kind) { list = list.filter(e => e.kind === f.kind); label = "kind " + f.kind; }
@@ -2380,13 +2393,15 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       <div class="mh-acts">${actButtons(mapsUrl(e.location, e.coords), "btn")}</div></div>`;
     const source = `<div class="mm-sec details"><h4>Details</h4>${e.source ? `<div class="kv"><span>From</span><div class="path">${
       esc(e.source)}</div></div>` : ""}<div class="kv"><span>File</span><div class="path">${esc(e.path)}</div></div></div>`;
-    const tags = e.tags.length || e.kind ? `<div class="mm-sec"><h4>Tags</h4><div class="chips">${
+    const auto = (e.auto || []).filter(t => !e.tags.includes(t));
+    const tags = e.tags.length || e.kind || auto.length ? `<div class="mm-sec"><h4>Tags</h4><div class="chips">${
       (e.kind ? `<a class="chip kind" href="#/memories?kind=${enc(e.kind)}">${esc(e.kind)}</a>` : "") +
-      e.tags.map(t => `<a class="chip" href="#/memories?tag=${enc(t)}">${esc(t)}</a>`).join("")}</div></div>` : "";
+      e.tags.map(t => `<a class="chip" href="#/memories?tag=${enc(t)}">${esc(t)}</a>`).join("")}</div>${auto.length ? `
+      <h4 class="sub">Made on your computer</h4><div class="chips">${auto.map(t => `<a class="chip auto" href="#/memories?tag=${enc(t)}">${esc(t)}</a>`).join("")}</div>` : ""}</div>` : "";
     // One card per part of the entry ("What happened", "Anecdotes", ...): split at its headings.
     // "Photo details" (EXIF lines) goes behind More, with the tags and where the entry came from.
     const all = String(e.html || "").split(/(?=<h3>)/).map(x => x.trim()).filter(Boolean);
-    const isDetails = x => /^<h3>\s*Photo details\s*<\/h3>/i.test(x);
+    const isDetails = x => /^<h3>\s*(Photo details|Tags made on this computer)\s*<\/h3>/i.test(x);
     const kept = all.filter(x => !isDetails(x));
     const parts = (kept.length ? kept : [`<p class="muted">Nothing written yet. Add to <code>${esc(e.path)}</code>.</p>`])
       .map(x => `<section class="part">${x}</section>`).join("");
@@ -2582,14 +2597,14 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const opts = {
       person: tally(e => e.people.concat(e.mentions.people)),
       kind: tally(e => e.kind ? [e.kind] : []),
-      tag: tally(e => e.tags),
+      tag: tally(e => e.tags.concat((e.auto || []).filter(t => !e.tags.includes(t)))),
     };
     const f = { person: params.get("person") || "", kind: params.get("kind") || "", tag: params.get("tag") || "",
                 q: params.get("q") || "" };
     const words = () => fold(f.q).split(/\s+/).filter(Boolean);
     const filtered = () => !!(f.person || f.kind || f.tag || words().length);
     const ok = e => (!f.person || e.people.includes(f.person) || e.mentions.people.includes(f.person))
-      && (!f.kind || e.kind === f.kind) && (!f.tag || e.tags.includes(f.tag)) && (!f.q || matches(e, f.q));
+      && (!f.kind || e.kind === f.kind) && (!f.tag || hasTag(e, f.tag)) && (!f.q || matches(e, f.q));
 
     function why(e) {
       const r = [];
@@ -2597,7 +2612,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       if (f.kind) r.push("kind " + f.kind);
       if (f.tag) r.push("tagged " + f.tag);
       words().forEach(w => {
-        const where = [["title", [e.title]], ["place", [e.location]], ["tags", e.tags],
+        const where = [["title", [e.title]], ["place", [e.location]], ["tags", e.tags.concat(e.auto || [])],
           ["people", e.people.concat(e.mentions.people)], ["projects", e.projects.concat(e.mentions.projects)],
           ["text", [textOf(e.html)]]].filter(([, v]) => fold(v.join(" ")).includes(w)).map(([k]) => k);
         r.push(`“${w}” in ${where.join(", ") || "details"}`);
@@ -3142,24 +3157,70 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
 
   // ---------- add a memory from the phone (online: the encrypted inbox, app/unlock.js) ----------
-  const draft = { files: [], people: [], urls: [], entry: "", pos: null, posOff: false, posState: "" };
-  // Where the phone is now, for a new memory's place: asked on this device only, sent inside the encrypted item.
-  function metresApart(a, b) {
-    const R = 6371000, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]);
-    return 2 * R * Math.asin(Math.sqrt(Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2));
+  // What the phone captures, and only that: the time, where it is (the browser's location), each photo
+  // with what its EXIF says (date, GPS, camera), the words typed or dictated, and the people tapped.
+  // Everything is encrypted here and worked out on the computer (place name, keywords, faces, labels).
+  const draft = { items: [], people: [], entry: "", pos: null, posOff: false, posState: "" };
+  // A photo's EXIF, read on the phone from its first 512 KB (JPEG, or HEIC: both carry "Exif\0\0" then TIFF).
+  // Also the check of whether iPhone Safari kept the GPS: shown on each photo, counted on the computer.
+  async function readExif(file) {
+    const out = { read: false, taken: "", offset: "", gps: "", camera: "" };
+    try {
+      const buf = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer());
+      let at = -1;
+      for (let i = 0; i < buf.length - 12; i++) {
+        if (buf[i] === 0x45 && buf[i + 1] === 0x78 && buf[i + 2] === 0x69 && buf[i + 3] === 0x66 && !buf[i + 4] && !buf[i + 5]) { at = i + 6; break; }
+      }
+      if (at < 0) return out;
+      const v = new DataView(buf.buffer, at), n = v.byteLength;
+      const le = v.getUint16(0) === 0x4949;
+      if (v.getUint16(2, le) !== 42) return out;
+      out.read = true;
+      const u16 = o => o + 2 <= n ? v.getUint16(o, le) : 0, u32 = o => o + 4 <= n ? v.getUint32(o, le) : 0;
+      const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+      const ifd = off => {
+        const m = {}, k = u16(off);
+        for (let j = 0; j < k && off + 14 + j * 12 <= n; j++) { const e = off + 2 + j * 12; m[u16(e)] = { type: u16(e + 2), count: u32(e + 4), at: e + 8 }; }
+        return m;
+      };
+      const ptr = t => (SIZE[t.type] || 1) * t.count > 4 ? u32(t.at) : t.at;
+      const str = t => { if (!t) return ""; let r = ""; const q = ptr(t);
+        for (let j = 0; j < t.count && q + j < n; j++) { const c = v.getUint8(q + j); if (!c) break; r += String.fromCharCode(c); } return r.trim(); };
+      const rat = (t, j) => { const q = ptr(t) + j * 8, d = u32(q + 4); return d ? u32(q) / d : 0; };
+      const long = t => t ? (t.type === 3 ? u16(t.at) : u32(t.at)) : 0;
+      const ifd0 = ifd(u32(4));
+      const ex = ifd0[0x8769] ? ifd(long(ifd0[0x8769])) : {}, gps = ifd0[0x8825] ? ifd(long(ifd0[0x8825])) : {};
+      const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}:\d{2}:\d{2})/.exec(str(ex[0x9003]) || str(ex[0x9004]) || str(ifd0[0x132]));
+      if (m) out.taken = `${m[1]}-${m[2]}-${m[3]}T${m[4]}`;
+      out.offset = /^[+-]\d{2}:\d{2}$/.test(str(ex[0x9011])) ? str(ex[0x9011]) : "";
+      const make = str(ifd0[0x10f]), model = str(ifd0[0x110]);
+      out.camera = make && model.toLowerCase().startsWith(make.toLowerCase()) ? model : [make, model].filter(Boolean).join(" ");
+      if (gps[2] && gps[4] && gps[2].count >= 3 && gps[4].count >= 3) {
+        const dms = t => rat(t, 0) + rat(t, 1) / 60 + rat(t, 2) / 3600;
+        let lat = dms(gps[2]), lon = dms(gps[4]);
+        if (str(gps[1]) === "S") lat = -lat;
+        if (str(gps[3]) === "W") lon = -lon;
+        if ((lat || lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) out.gps = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+      }
+    } catch (e) { /* not a photo it can read: the computer reads it again anyway */ }
+    return out;
   }
-  function nearestKnown(c) {
-    let best = null;
-    E.forEach(e => { if (e.coords && e.location) { const d = metresApart(c, e.coords); if (d <= 200 && (!best || d < best.d)) best = { name: e.location, d }; } });
-    return best;
-  }
+  window.MEM_READ_EXIF = readExif;  // for dev.py's test
+  const phoneNow = () => { const d = new Date(), z = x => String(x).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+  const phoneTz = () => { const o = -new Date().getTimezoneOffset(), a = Math.abs(o);
+    return (o < 0 ? "-" : "+") + String(Math.floor(a / 60)).padStart(2, "0") + ":" + String(a % 60).padStart(2, "0"); };
+  const phoneDevice = () => { const u = navigator.userAgent || "";
+    const i = /(iPhone|iPad)[^)]*? OS (\d+)_(\d+)/.exec(u), a = /Android (\d+(?:\.\d+)?)/.exec(u);
+    return i ? `${i[1]} iOS ${i[2]}.${i[3]}` + (/CriOS|FxiOS|EdgiOS/.test(u) ? " (not Safari)" : "") : a ? `Android ${a[1]}` : "other"; };
+
   function viewNew(params) {
     const I = window.MEM_INBOX;
     const target = entryById.get((params && params.get("entry")) || "") || null;  // adding photos to this entry
     if (window.MEM_ADD) { location.replace(target ? "#/add?entry=" + enc(target.id) : "#/add"); return; }
     if (draft.entry !== (target ? target.id : "")) {  // a different page: start empty
-      draft.urls.forEach(u => URL.revokeObjectURL(u));
-      Object.assign(draft, { files: [], people: [], urls: [], entry: target ? target.id : "", pos: null, posOff: false, posState: "" });
+      draft.items.forEach(it => URL.revokeObjectURL(it.url));
+      Object.assign(draft, { items: [], people: target ? [] : [], entry: target ? target.id : "", pos: null, posOff: false, posState: "" });
     }
     const head = target
       ? `<a class="back" href="#/memory/${enc(target.id)}">${icon("back", 14)} ${esc(target.title)}</a>
@@ -3181,42 +3242,57 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     }
     const known = [...P].sort((a, b) => ((together.get(b.name) || [])[0] || { date: "" }).date.localeCompare(((together.get(a.name) || [])[0] || { date: "" }).date));
     const places = [...new Set(E.map(e => e.location).filter(Boolean))].sort();
-    const thumbs = () => draft.files.map((f, i) => `<span class="pk" style="background-image:url('${draft.urls[i]}')"><button type="button" data-unpick="${i}" aria-label="Remove photo ${i + 1}">×</button></span>`).join("");
+    const badge = it => !it.exif ? "" : it.exif.gps ? `<span class="pkx">GPS kept</span>`
+      : `<span class="pkx no">No GPS${it.exif.taken ? "" : ", no date"}</span>`;
+    const thumbs = () => draft.items.map((it, i) => `<span class="pk" style="background-image:url('${it.url}')">${badge(it)}<button type="button" data-unpick="${i}" aria-label="Remove photo ${i + 1}">×</button></span>`).join("");
+    // The GPS check, in words: what this phone's photos kept, and what the computer will use instead.
+    const gpsLine = () => {
+      const read = draft.items.filter(it => it.exif);
+      if (!read.length) return "";
+      const lib = read.filter(it => it.via === "library"), cam = read.filter(it => it.via === "camera");
+      const bare = read.filter(it => !it.exif.gps).length;
+      const bits = [lib.length && `${lib.filter(it => it.exif.gps).length} of ${plural(lib.length, "library photo")} kept the GPS`,
+        cam.length && `${cam.filter(it => it.exif.gps).length} of ${plural(cam.length, "camera photo")} did`].filter(Boolean).join("; ");
+      return bits + "." + (bare ? (draft.pos && !draft.posOff ? " Your computer uses where your phone is now for the ones without."
+        : " Allow location below, or type the place, for the ones without.") : "");
+    };
     const chipsHtml = () => known.slice(0, 10).map(p => `<button type="button" class="fchip" data-who="${esc(p.name)}" aria-pressed="${draft.people.includes(p.name)}">${esc(p.name)}</button>`).join("")
       + draft.people.filter(n => !known.slice(0, 10).some(p => p.name === n)).map(n => `<button type="button" class="fchip" data-who="${esc(n)}" aria-pressed="true">${esc(n)}</button>`).join("");
+    const who = `<div class="nf"><span>Who was there</span><div class="chips nfwho">${chipsHtml()}</div>
+          <input name="who" list="nf-people" placeholder="Someone else (Enter)"><datalist id="nf-people">${P.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist></div>`;
     $view.innerHTML = head + `<form class="box newform" autocomplete="off">
         <div class="pickrow"><label class="pickbox cam"><input type="file" name="camera" accept="image/*" capture="environment">${icon("camera", 22)}<b>Take a photo</b>
           <small>Opens the camera</small></label>
           <label class="pickbox"><input type="file" name="photos" multiple accept="image/*">${icon("image", 22)}<b>Choose photos</b>
           <small>From your library</small></label></div>
         <div class="picked">${thumbs()}</div>
-        ${target ? `<label class="nf">Anything to add? <small>(optional, added under “What happened”)</small><textarea name="text" rows="3" placeholder="In your words"></textarea></label>` : `
-        <label class="nf">What happened <textarea name="text" rows="5" placeholder="In your words"></textarea></label>
+        <p class="nfgps" aria-live="polite">${gpsLine()}</p>
+        ${target ? `<label class="nf">Anything to add? <small>(optional, added under “What happened”)</small><textarea name="text" rows="3" placeholder="Type, or tap the keyboard's microphone to dictate"></textarea></label>
+        <div class="nfpos" aria-live="polite"></div>${who}` : `
+        <label class="nf">What happened <textarea name="text" rows="5" placeholder="Type, or tap the keyboard's microphone to dictate"></textarea></label>
         <label class="nf">Title <input name="title" placeholder="A few words (optional)"></label>
         <div class="nf2"><label class="nf">Date <input type="date" name="date"></label><label class="nf">Time <input type="time" name="time"></label></div>
-        <p class="nfh">Leave them empty to take them from the photos, or the day you send it. An iPhone often leaves the date out of photos picked here, so type it if it matters.</p>
-        <label class="nf">Place <input name="location" list="nf-places" placeholder="Name of the place"></label>
+        <p class="nfh">Leave them empty to take them from the photos, or the moment you send it.</p>
+        <label class="nf">Place <input name="location" list="nf-places" placeholder="Leave empty: your computer names it from where you are"></label>
         <div class="nfpos" aria-live="polite"></div>
         <datalist id="nf-places">${places.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
-        <div class="nf"><span>Who was there</span><div class="chips nfwho">${chipsHtml()}</div>
-          <input name="who" list="nf-people" placeholder="Someone else (Enter)"><datalist id="nf-people">${P.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist></div>`}
+        ${who}`}
         <button type="submit" class="btn primary nfsend">${icon("arrow", 16)} Send to my computer</button>
         <p class="nfmsg" aria-live="polite"></p>
-        <p class="nfh">Encrypted on this phone before it leaves. It waits in your private storage until MEM on your computer picks it up;
-          you check it there (faces, place, photo details) and save it.</p>
+        <p class="nfh">Encrypted on this phone before it leaves. It waits in your private storage until MEM on your computer picks it up
+          and works out the place, keywords, faces and photo labels there, on its own; you check it and save.</p>
       </form>
       <p class="nfwait muted small"></p>`;
     const form = $view.querySelector("form"), msg = $view.querySelector(".nfmsg"), $pos = $view.querySelector(".nfpos");
-    // The memory's place: where the phone is now, unless you say otherwise.
+    // Where the phone is now: sent as coords only, inside the encrypted item, unless you say otherwise.
     const showPos = () => {
+      const g = $view.querySelector(".nfgps"); if (g) g.textContent = gpsLine();
       if (!$pos) return;
       const p = draft.pos, st = draft.posState;
       if (draft.posOff) { $pos.innerHTML = `<span>Not using where you are.</span><button type="button" class="linkbtn" data-pos="on">Use where I am</button>`; return; }
       if (p) {
-        const near = nearestKnown([p.lat, p.lon]);
-        if (near && form.location && !form.location.value && !draft.posTyped) { form.location.value = near.name; draft.autoPlace = near.name; }
-        $pos.innerHTML = `<span>${icon("pin", 14)} Where you are now: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${p.acc ? ` (±${Math.round(p.acc)} m)` : ""}${
-          near ? `, ${Math.round(near.d)} m from ${esc(near.name.split(",")[0])}` : ""}.</span><button type="button" class="linkbtn" data-pos="off">Don't use it</button>`;
+        $pos.innerHTML = `<span>${icon("pin", 14)} Where you are now: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${p.acc ? ` (±${Math.round(p.acc)} m)` : ""}.
+          ${target ? "Used only for photos without GPS, if the memory has no place yet." : "Your computer names the place from it."}</span><button type="button" class="linkbtn" data-pos="off">Don't use it</button>`;
         return;
       }
       $pos.innerHTML = st === "asking" ? `<span>${icon("pin", 14)} Finding where you are…</span>`
@@ -3228,28 +3304,29 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       if (!navigator.geolocation) { draft.posState = "none"; return showPos(); }
       draft.posState = "asking"; showPos();
       navigator.geolocation.getCurrentPosition(
-        g => { draft.pos = { lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy }; draft.posState = "ok"; showPos(); },
+        g => { draft.pos = { lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy, at: phoneNow() }; draft.posState = "ok"; showPos(); },
         err => { draft.posState = err && err.code === 1 ? "denied" : "failed"; showPos(); },
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
     };
     if ($pos) { if (!draft.pos && !draft.posOff) askPos(); else showPos(); }
-    if (form.location) form.location.addEventListener("input", () => { draft.posTyped = true; });
-    const redraw = () => { $view.querySelector(".picked").innerHTML = thumbs(); const w = $view.querySelector(".nfwho"); if (w) w.innerHTML = chipsHtml(); };
+    const redraw = () => { $view.querySelector(".picked").innerHTML = thumbs(); const w = $view.querySelector(".nfwho"); if (w) w.innerHTML = chipsHtml();
+      const g = $view.querySelector(".nfgps"); if (g) g.textContent = gpsLine(); };
     const waiting = () => I.waiting().then(n => { const el = $view.querySelector(".nfwait");
       if (el && n !== null) el.textContent = n ? `${plural(n, "memory")} waiting for your computer.` : "Nothing waiting for your computer."; }).catch(() => {});
     waiting();
-    [form.photos, form.camera].forEach(input => input.addEventListener("change", () => {
-      [...input.files].forEach(f => { draft.files.push(f); draft.urls.push(URL.createObjectURL(f)); });
+    [[form.photos, "library"], [form.camera, "camera"]].forEach(([input, via]) => input.addEventListener("change", () => {
+      [...input.files].forEach(f => {
+        const it = { file: f, url: URL.createObjectURL(f), via, picked: phoneNow(), exif: null };
+        draft.items.push(it);
+        readExif(f).then(ex => { it.exif = ex; redraw(); });
+      });
       input.value = ""; redraw();
+      if (draft.posState === "denied" || draft.posState === "failed") showPos();
     }));
     form.addEventListener("click", ev => {
       const b = ev.target.closest("button"); if (!b) return;
-      if (b.dataset.unpick !== undefined) { const i = +b.dataset.unpick; URL.revokeObjectURL(draft.urls[i]); draft.files.splice(i, 1); draft.urls.splice(i, 1); redraw(); }
-      if (b.dataset.pos === "off") {  // a place name filled in from the position goes too
-        draft.posOff = true;
-        if (form.location && !draft.posTyped && draft.autoPlace && form.location.value === draft.autoPlace) form.location.value = "";
-        showPos();
-      }
+      if (b.dataset.unpick !== undefined) { const i = +b.dataset.unpick; URL.revokeObjectURL(draft.items[i].url); draft.items.splice(i, 1); redraw(); }
+      if (b.dataset.pos === "off") { draft.posOff = true; showPos(); }
       if (b.dataset.pos === "on") { draft.posOff = false; if (draft.pos) showPos(); else askPos(); }
       if (b.dataset.who !== undefined) { const n = b.dataset.who, i = draft.people.indexOf(n); if (i < 0) draft.people.push(n); else draft.people.splice(i, 1); redraw(); }
     });
@@ -3263,22 +3340,25 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     form.addEventListener("submit", async ev => {
       ev.preventDefault();
       const text = form.text.value.trim();
-      if (!draft.files.length && !text) { msg.textContent = "Add a photo or a few words first."; return; }
+      if (!draft.items.length && !text) { msg.textContent = "Add a photo or a few words first."; return; }
       const btn = form.querySelector(".nfsend");
       btn.disabled = true;
       try {
-        const fields = target ? { entry: target.id, title: "", date: "", time: "", location: "", people: [], text }
-          : { title: form.title.value.trim(), date: form.date.value, time: form.time.value,
-              location: form.location.value.trim(), people: draft.people.slice(), text,
-              coords: draft.pos && !draft.posOff ? `${draft.pos.lat.toFixed(5)}, ${draft.pos.lon.toFixed(5)}` : "" };
-        const r = await I.send(fields,
-          draft.files, (n, total) => { msg.textContent = n < total ? `Encrypting and sending photo ${n + 1} of ${total}…` : "Sending your words…"; });
-        draft.urls.forEach(u => URL.revokeObjectURL(u));
-        draft.files = []; draft.urls = []; draft.people = []; draft.posTyped = false;
+        await Promise.all(draft.items.map(async it => { if (!it.exif) it.exif = await readExif(it.file); }));
+        const pos = draft.pos && !draft.posOff ? draft.pos : null;
+        const captured = { coords: pos ? `${pos.lat.toFixed(6)}, ${pos.lon.toFixed(6)}` : "", accuracy: pos ? pos.acc : null,
+                           fix_at: pos ? pos.at : "", tz: phoneTz(), device: phoneDevice(), people: draft.people.slice(), text };
+        const fields = Object.assign(target ? { entry: target.id, title: "", date: "", time: "", location: "" }
+          : { title: form.title.value.trim(), date: form.date.value, time: form.time.value, location: form.location.value.trim() }, captured);
+        const r = await I.send(fields, draft.items.map(it => it.file),
+          (n, total) => { msg.textContent = n < total ? `Encrypting and sending photo ${n + 1} of ${total}…` : "Sending your words…"; },
+          draft.items.map(it => ({ via: it.via, picked: it.picked, exif: it.exif })));
+        draft.items.forEach(it => URL.revokeObjectURL(it.url));
+        draft.items = []; draft.people = [];
         const what = r.photos ? plural(r.photos, "photo") + (text ? " and your words are" : (r.photos === 1 ? " is" : " are")) : "Your words are";
         $view.innerHTML = head + `<section class="box sent"><span class="kicon big">${icon("arrow", 22)}</span><h2>Sent to your computer</h2>
-          <p>${what} waiting, encrypted, in your private storage. Next time MEM's Add tab opens on your computer, it picks them up${
-            target ? `, ready to go into <b>${esc(target.title)}</b>` : ""}: you check the faces, place and details there, then save.</p>
+          <p>${what} waiting, encrypted, in your private storage. Next time MEM syncs or its Add tab opens on your computer, it picks them up${
+            target ? `, ready to go into <b>${esc(target.title)}</b>` : ""} and works out the place, keywords, faces and photo labels: you check them there, then save.</p>
           <div class="btns"><a class="btn primary" href="#/new${target ? "?entry=" + enc(target.id) : ""}" data-again>${target ? "Add more photos" : "Add another"}</a>
             <a class="btn" href="${target ? "#/memory/" + enc(target.id) : "#/memories"}">${target ? "Back to the memory" : "Back to memories"}</a></div></section>`;
         const again = $view.querySelector("[data-again]");
