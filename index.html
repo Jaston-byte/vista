@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-B+F+EWbbEljjWUFTXuF/t+xnadSuXP932rQXSnEVEGw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-4qml3YZUgxfsfMGBop9Dz0DPoDt85XII4anqHW0AmH8='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpGIkaA55rvV4IxxYJYZz2edAW1Ozef55mSHksUry7k=' 'sha256-B+F+EWbbEljjWUFTXuF/t+xnadSuXP932rQXSnEVEGw=' 'sha256-BOmaYaUH2aa5lomsTPCtSEBC4eNBbMC3gdpBIgXofmk=' 'sha256-3nIFtBmVJld7l49gwhLxh309raLgI+Dt17Jxi93Ppow='; style-src 'unsafe-inline'; font-src data:; img-src blob: data: https://server.arcgisonline.com; connect-src https://jafmytzbkyjpnnrhjdbl.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1344,6 +1344,7 @@ section.block { margin-bottom: 32px; } section.block > h2 { font-size: 21px; mar
 .acols { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: flex-start; }
 .acol { flex: 1 1 420px; display: grid; gap: var(--gap); }
 .srow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.srow .seg { flex: none; } /* a switch keeps its width; the words beside it wrap instead */
 .box-h + .srow { border-top: 0; padding-top: 4px; }
 .srow small { display: block; font-size: 12.5px; color: var(--faint); }
 .srow small.blue, .srow b.blue { color: var(--blue); }
@@ -1405,11 +1406,12 @@ a.srow:hover { color: var(--blue); }
   .tabs a { flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 4px 0 0; border-radius: 10px; font-size: 11.5px; position: relative; }
   .tabs a svg { display: block; }
   .tabs a.on { background: none; color: var(--ink); font-weight: 600; }
-  .tabs a.on::before { content: ""; position: absolute; top: -1px; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
+  /* the dot sits in the bar's top padding, above every icon (the Me ring included), never on one */
+  .tabs a.on::before { content: ""; position: absolute; top: -4px; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
   .tabs a[data-tab=projects], .tabs a[data-tab=add] { display: none; }
   .tabs .me-tab { display: flex; }
-  .tabs .me-tab .av { width: 22px; height: 22px; font-size: 9px; }
-  .tabs .me-tab.on .av { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
+  .tabs .me-tab .av { width: 20px; height: 20px; font-size: 8.5px; } /* the same 20 px as the other icons */
+  .tabs .me-tab.on .av { box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px var(--ink); }
   .newbtn:not([hidden]) { display: flex; position: fixed; z-index: 1100; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom));
     width: auto; height: 52px; padding: 0 20px 0 16px; gap: 8px; border-radius: 999px; font: 600 15px var(--text);
     box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
@@ -2154,7 +2156,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   // Settings kept in this browser only (what to show, theme, density, views): never any journal data.
   const SET_KEY = "mem-settings";
   const settings = Object.assign({ map: true, graph: true, words: true, projects: true, theme: "auto",
-    density: "comfortable", view: "timeline", people: "graph", empty: true },
+    density: "comfortable", view: "timeline", people: "graph", empty: true, maps: "google" },
     (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || "{}"); } catch (_) { return {}; } })());
   function applySettings() {
     const h = document.documentElement;
@@ -2273,7 +2275,9 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     mini = L.map(el, { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false,
       doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false });
     addBase(mini, "none");
-    pts.forEach((c, i) => L.circleMarker(c, { radius: i ? 6 : 8, color: "#fff", weight: 2, fillColor: i ? "#93B4F5" : "#2563EB", fillOpacity: 1 }).addTo(mini));
+    const small = pts.length > 12 ? .55 : pts.length > 4 ? .75 : 1;  // smaller dots as memories add up
+    pts.forEach((c, i) => L.circleMarker(c, { radius: (i ? 6 : 8) * small, color: "#fff", weight: small < 1 ? 1.5 : 2,
+      fillColor: i ? "#93B4F5" : "#2563EB", fillOpacity: 1 }).addTo(mini));
     if (pts.length === 1) mini.setView(pts[0], 14); else mini.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 15 });
     el.addEventListener("click", () => { location.hash = "#/map"; });
   }
@@ -2440,14 +2444,16 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   }
 
   // ---------- open in Maps, share ----------
-  // Maps: Apple Maps on an iPhone, iPad or Mac (it opens the Maps app), Google Maps elsewhere. Tapping it hands the
-  // place (its coords and name) to that maps service. Share hands a short text (title, date, place, a maps link)
+  // Maps: Google Maps on every device (the owner's choice, 2026-12-17; on a phone with the Google Maps app the link
+  // opens the app), or Apple Maps if Account, "Open places in", says so. Tapping it hands the place (its coords, and
+  // for Apple Maps its first name) to that maps service. Share hands a short text (title, date, place, a maps link)
   // to the app you pick on the phone's share sheet; nothing is sent until you choose one.
-  const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  const MAPS = { google: "Google Maps", apple: "Apple Maps" };
+  const mapsApp = () => (settings.maps === "apple" ? "apple" : "google");
   function mapsUrl(name, c) {
     if (!c) return "";
     const ll = `${(+c[0]).toFixed(6)},${(+c[1]).toFixed(6)}`;
-    return apple ? `https://maps.apple.com/?ll=${ll}&q=${enc(String(name || "").split(",")[0] || "Place")}`
+    return mapsApp() === "apple" ? `https://maps.apple.com/?ll=${ll}&q=${enc(String(name || "").split(",")[0] || "Place")}`
       : `https://www.google.com/maps/search/?api=1&query=${ll}`;
   }
   async function shareIt(data, btn) {
@@ -2461,7 +2467,7 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
   const shareMemory = e => ({ title: e.title, text: [e.title, fmtDate(e.date, true) + (e.time ? " · " + e.time : ""), e.location].filter(Boolean).join("\n"),
                               url: mapsUrl(e.location, e.coords) || undefined });
   const sharePlace = p => ({ title: p.name, text: p.name, url: mapsUrl(p.name, p.coords) || undefined });
-  const actButtons = (maps, cls) => `${maps ? `<a class="${cls}" href="${maps}" target="_blank" rel="noopener noreferrer">${icon("nav", 15)} Open in Maps</a>` : ""}
+  const actButtons = (maps, cls) => `${maps ? `<a class="${cls}" href="${maps}" target="_blank" rel="noopener noreferrer">${icon("nav", 15)} ${MAPS[mapsApp()]}</a>` : ""}
     <button type="button" class="${cls}" data-share>${icon("share", 15)} Share</button>`;
 
   // ---------- deleting a memory ----------
@@ -2642,12 +2648,13 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
     const $note = $view.querySelector(".mapnote");
     const $form = $view.querySelector(".mapf");
 
-    let layer = null, markers = new Map(), places = [];
+    let layer = null, dots = null, markers = new Map(), places = [];
     if (window.L) {
       map = L.map("map", { zoomControl: false, attributionControl: true }).setView([46.6, 2.4], 5);
       addBase(map);
       L.control.zoom({ position: "topright" }).addTo(map);
       layer = L.layerGroup().addTo(map);
+      dots = L.canvas({ tolerance: 10 });  // drawn on one canvas, so a small dot still takes a finger's tap
     } else {
       document.getElementById("map").innerHTML = `<div class="empty" style="margin:40px">The map library did not load.</div>`;
     }
@@ -2709,10 +2716,15 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
       if (!layer) return;
       layer.clearLayers();
       markers = new Map();
+      document.getElementById("map").dataset.dots = onMap.length;  // the dots are on a canvas: how many, for checks
+      // Dots get smaller as the map fills up, so many places stay apart: 7 px across a handful, down to 3.5 px
+      // past about 60 places; a place with more memories is a little bigger, at most twice the base size.
+      const base = Math.max(3.5, Math.min(7, 9.5 - 1.5 * Math.log2(Math.max(1, onMap.length))));
+      const ring = base > 5 ? 2 : 1.5;
       onMap.forEach(p => {
-        const r = 8 + 4 * Math.sqrt(p.items.length);
+        const r = Math.min(base * 2, base + base * .35 * Math.sqrt(p.items.length - 1));
         const m = L.circleMarker(p.coords, {
-          radius: r, color: "#fff", weight: 3, fillColor: "#2563EB", fillOpacity: .95,
+          radius: r, color: "#fff", weight: ring, fillColor: "#2563EB", fillOpacity: .95, renderer: dots,
         }).addTo(layer);
         m.bindPopup(() => placePop(p), { maxWidth: 260, minWidth: 0, autoPanPaddingTopLeft: [20, 70], autoPanPaddingBottomRight: [20, 20] });
         m.bindTooltip(esc(p.name), { direction: "top", offset: [0, -r] });
@@ -3451,6 +3463,8 @@ window.JOURNAL_CLOUD = {"url": "https://jafmytzbkyjpnnrhjdbl.supabase.co", "key"
         <section class="box"><div class="box-h"><h3>Appearance</h3></div>
           <div class="srow"><span>Theme</span>${seg("theme", [["light", "Light"], ["dark", "Dark"], ["auto", "Auto"]])}</div>
           <div class="srow"><span>Density</span>${seg("density", [["comfortable", "Comfortable"], ["compact", "Compact"]])}</div></section>
+        <section class="box"><div class="box-h"><h3>Places</h3></div>
+          <div class="srow"><span>Open places in<small>${MAPS[mapsApp()]}, from a memory or the map</small></span>${seg("maps", [["google", "Google"], ["apple", "Apple"]])}</div></section>
       </div><div class="acol">
         <section class="box"><div class="box-h"><h3>This device</h3></div>
           ${ONLINE ? `<div class="srow"><span>Kept signed in here<small>${S && S.kept ? "Opens without typing until you sign out" : "Asks for the passphrase on every visit"}</small></span>
